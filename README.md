@@ -21,9 +21,10 @@
 
 | الملف | عمله |
 | --- | --- |
-| `public/index.html` | الصفحة كلها. تعمل أيضًا كـ artifact داخل Claude بقاعدة بياناته |
+| `public/index.html` و`app.css` و`app.js` | الواجهة. تعمل أيضًا كـ artifact داخل Claude بقاعدة بياناته |
+| `public/paper.js` | رسم ورقة A4 والتقارير وملفات PDF |
 | `public/own.js` | الدخول والمزامنة والعمل دون إنترنت، خارج Claude |
-| `public/sw.js` | يحفظ الصفحة على الجهاز |
+| `public/sw.js` | يحفظ التطبيق على الجهاز. رقم إصداره تكتبه `scripts/stamp.mjs` قبل كل نشر |
 | `src/worker.js` | الخادم: كلمة المرور والجلسات وحفظ البيانات (Durable Object) |
 
 للتشغيل محليًا: `npm install` ثم `npm run dev`.
