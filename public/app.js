@@ -19,6 +19,7 @@ const copy = v => v == null ? v : JSON.parse(JSON.stringify(v));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const count = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? n + ' ' + few : n + ' ' + many;
 const pieces = n => n ? count(n, 'قطعة واحدة', 'قطعتان', 'قطع', 'قطعة') : 'لا شيء';
+const pieceWord = n => n % 100 >= 3 && n % 100 <= 10 ? 'قطع' : 'قطعة';
 const kinds = n => count(n, 'صنف واحد', 'صنفان', 'أصناف', 'صنفًا');
 const times = n => count(n, 'عملية نقل واحدة', 'عمليتا نقل', 'عمليات نقل', 'عملية نقل');
 const bdi = s => `<bdi dir="${/[\u0600-\u06ff]/.test(s) ? 'rtl' : 'ltr'}">${esc(s)}</bdi>`;
@@ -29,9 +30,8 @@ const buzz = () => { try { navigator.vibrate?.(8); } catch {} };
 const LOOK = [['ink', /حبر|احبار|تونر|ink|toner/i], ['printer', /طابع|printer|ماسح|ناسخ/i], ['screen', /شاش|لابتوب|كمبيوتر|حاسب|لوح|ماوس|كيبورد|جهاز|هاتف|جوال/i], ['plug', /كيبل|كابل|سلك|شاحن|وصل|بطاري/i], ['pen', /قلم|اقلام|قرطاسي/i], ['page', /ورق|دفتر|ملف|ظرف|كرتون/i]];
 const look = cat => (LOOK.find(([, r]) => r.test(norm(cat))) || ['box'])[0];
 const avatar = (cat, ok) => { const l = look(cat); return `<span class="av ${l}">${icon(l)}${ok ? `<span class="ok">${icon('check')}</span>` : ''}</span>`; };
-/* رمز الهرم بلون واحد، يمتلئ من الأسفل بقدر المتبقي */
-const pyramid = ratio => { const d = MARK.green + MARK.red, y = MARK.h * (1 - clamp(ratio, 0, 1)); return `<path d="${d}" fill="#fff" opacity=".24"/><clipPath id="fill"><path d="M0 ${y}H${MARK.w}V${MARK.h}H0z"/></clipPath><path d="${d}" fill="#fff" clip-path="url(#fill)"/>`; };
-const colored = `<svg viewBox="0 0 ${MARK.w} ${MARK.h}" aria-hidden="true"><path fill="#149a39" d="${MARK.green}"/><path fill="#ac1f20" d="${MARK.red}"/></svg>`;
+/* الشعار مرسوم على الصفحة مباشرة، وألوانه من app.css فتتبع المظهر الفاتح والداكن */
+const logo = `<svg class="logo" viewBox="0 0 ${MARK.w} ${MARK.h}" aria-hidden="true"><path class="lg" d="${MARK.green}"/><path class="lr" d="${MARK.red}"/></svg>`;
 
 /* داخل Claude تُستعمل قاعدة بياناته، وخارجه خادم الصفحة نفسه (own.js) */
 const own = !window.claude?.use && location.protocol.startsWith('http');
@@ -152,9 +152,9 @@ function gauge(n, r) {
 function drawStock() {
   const ready = live.items && live.transfers, q = norm($('find').value), cats = [...new Set([...items.values()].map(i => i.cat))].sort(byText);
   if (ready) for (const id of [...sel]) if (left(id) <= 0) sel.delete(id);
-  let sum = 0, got = 0, low = 0; for (const [id, it] of items) { const r = left(id); sum += Math.max(r, 0); got += totalIn(it); if (isLow(it, r)) low++; }
+  let sum = 0, low = 0; for (const [id, it] of items) { const r = left(id); sum += Math.max(r, 0); if (isLow(it, r)) low++; }
   if ((stockCat === '!low' && !low) || (stockCat && stockCat !== '!low' && ready && !cats.includes(stockCat))) stockCat = '';
-  $('hero').innerHTML = !items.size ? '' : `<div class="hero"><div><p>المتوفر الآن</p><b>${sum}</b><p class="of">من ${got} دخلت المخزون، في ${kinds(items.size)}</p>${low ? `<button data-low>قارب النفاد: ${kinds(low)}</button>` : ''}</div><svg viewBox="0 0 ${MARK.w} ${MARK.h}" role="img" aria-label="المتبقي ${Math.round(sum / (got || 1) * 100)} بالمئة">${pyramid(got ? sum / got : 0)}</svg></div>`;
+  $('hero').innerHTML = !items.size ? '' : `<div class="hero"><p>المتوفر الآن</p><b>${sum}</b><p class="of">${pieceWord(sum)} في ${kinds(items.size)}</p>${low ? `<button data-low>قارب النفاد: ${kinds(low)}</button>` : ''}${logo}</div>`;
   document.body.classList.toggle('none', !items.size); $('stockTools').hidden = !items.size; $('catChips').hidden = cats.length < 2 && !low;
   $('catChips').innerHTML = [['', 'الكل'], ...(low ? [['!low', 'قارب النفاد']] : []), ...cats.map(c => [c, c])].map(([v, t]) => `<button class="chip" data-cat="${esc(v)}" aria-pressed="${stockCat === v}">${esc(t)}</button>`).join('');
   const groups = new Map();
@@ -165,10 +165,10 @@ function drawStock() {
   }
   const f = document.activeElement?.id;
   $('list').innerHTML = !items.size ? (ready
-    ? `<div class="card empty"><span class="emblem">${colored}</span><h2>ابدأ بأول صنف</h2><p>أضف ما لديك من أحبار وغيرها بأعدادها، ثم حدّد منها ما تنقله واطبع ورقة التسليم.</p><button class="btn main big" data-add>${icon('plus')}أضف صنفًا</button></div>` : `<p class="empty note">جارٍ فتح مخزونك…</p>`)
+    ? `<div class="card empty"><span class="emblem">${logo}</span><h2>ابدأ بأول صنف</h2><p>أضف ما لديك من أحبار وغيرها بأعدادها، ثم حدّد منها ما تنقله واطبع ورقة التسليم.</p><button class="btn main big" data-add>${icon('plus')}أضف صنفًا</button></div>` : `<p class="empty note">جارٍ فتح مخزونك…</p>`)
     : !groups.size ? `<div class="empty"><h2>لا نتيجة</h2><p>لا يوجد صنف يطابق «${esc($('find').value)}».</p></div>`
     : '<div class="stockcols">' + [...groups].sort((a, b) => byText(a[0], b[0])).map(([c, rows]) => `<section><div class="gh"><h2 style="font-size:inherit">${esc(c)}</h2><span>${pieces(rows.reduce((s, r) => s + Math.max(0, r[2]), 0))}</span></div><ul class="list items">` +
-      rows.sort((a, b) => (a[2] <= 0) - (b[2] <= 0) || byText(a[1].type, b[1].type)).map(([id, it, r]) => { const n = totalIn(it), lw = isLow(it, r) && r > 0; return `<li class="${r > 0 ? '' : 'out'}"><label><input type="checkbox" id="s-${esc(id)}" data-id="${esc(id)}"${sel.has(id) ? ' checked' : ''}${r > 0 ? '' : ' disabled'}>${avatar(it.cat, 1)}<span class="mid"><span class="name">${bdi(it.type)}</span> ${lw ? '<span class="tag">قارب النفاد</span>' : ''}${gauge(n, r)}</span><span class="num"><b>${r > 0 ? r : r < 0 ? '<bdi dir="ltr">' + r + '</bdi>' : 'نفد'}</b><small>من ${n}</small></span></label><button class="icon" data-item="${esc(id)}" aria-label="تفاصيل ${esc(it.type)}">${icon('dots')}</button></li>`; }).join('') + '</ul></section>').join('') + '</div>';
+      rows.sort((a, b) => (a[2] <= 0) - (b[2] <= 0) || byText(a[1].type, b[1].type)).map(([id, it, r]) => { const lw = isLow(it, r) && r > 0; return `<li class="${r > 0 ? '' : 'out'}"><label><input type="checkbox" id="s-${esc(id)}" data-id="${esc(id)}"${sel.has(id) ? ' checked' : ''}${r > 0 ? '' : ' disabled'}>${avatar(it.cat, 1)}<span class="mid"><span class="name">${bdi(it.type)}</span> ${lw ? '<span class="tag">قارب النفاد</span>' : ''}</span><span class="num"><b>${r > 0 ? r : r < 0 ? '<bdi dir="ltr">' + r + '</bdi>' : 'نفد'}</b></span></label><button class="icon" data-item="${esc(id)}" aria-label="تفاصيل ${esc(it.type)}">${icon('dots')}</button></li>`; }).join('') + '</ul></section>').join('') + '</div>';
   if (f?.startsWith('s-')) $(f)?.focus({ preventScroll: true });
   const opts = a => [...new Set(a)].filter(Boolean).sort(byText).map(v => `<option value="${esc(v)}">`).join(''), M = [...moves.values()];
   $('people').innerHTML = opts(M.map(m => m.name)); $('places').innerHTML = opts(M.map(m => m.to)); $('cats').innerHTML = opts(['حبر', ...cats]);
@@ -524,7 +524,7 @@ function setBrand(b) {
   drawBrand(); paperUI();
 }
 function drawBrand() {
-  const box = $('logoBox'), img = box.querySelector('img'); if (brand.logo) { if (img?.src !== brand.logo) box.replaceChildren(Object.assign(new Image(), { src: brand.logo, alt: '' })); } else if (img) box.innerHTML = colored;
+  const box = $('logoBox'), img = box.querySelector('img'); if (brand.logo) { if (img?.src !== brand.logo) box.replaceChildren(Object.assign(new Image(), { src: brand.logo, alt: '' })); } else if (img) box.innerHTML = logo;
   $('brandName').textContent = brand.name || ''; $('brandName').hidden = !brand.name; $('logoLabel').textContent = brand.logo ? 'غيّر الشعار' : 'ارفع شعارك'; $('logoDel').hidden = !brand.logo;
 }
 const saveBrand = b => save(() => docOf('settings', 'brand').set(b));
@@ -563,7 +563,7 @@ $('logout').onclick = async () => {
 };
 
 /* ---------- الدخول ---------- */
-$('gPyr').innerHTML = $('logoBox').innerHTML = colored; $('gSee').onchange = e => { for (const i of ['gPass', 'gAgain']) $(i).type = e.target.checked ? 'text' : 'password'; };
+$('gPyr').innerHTML = $('logoBox').innerHTML = logo; $('gSee').onchange = e => { for (const i of ['gPass', 'gAgain']) $(i).type = e.target.checked ? 'text' : 'password'; };
 async function gate() {
   const g = $('gate'), back = all('.top,main,#pick,#fab'); back.forEach(e => e.inert = true); closeAll(); all('dialog[open]').forEach(d => d.close());
   g.hidden = false; $('gText').textContent = 'جارٍ الاتصال…'; $('gGo').disabled = true;
