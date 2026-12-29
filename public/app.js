@@ -154,7 +154,7 @@ function drawStock() {
   if (ready) for (const id of [...sel]) if (left(id) <= 0) sel.delete(id);
   let sum = 0, got = 0, low = 0; for (const [id, it] of items) { const r = left(id); sum += Math.max(r, 0); got += totalIn(it); if (isLow(it, r)) low++; }
   if ((stockCat === '!low' && !low) || (stockCat && stockCat !== '!low' && ready && !cats.includes(stockCat))) stockCat = '';
-  $('hero').innerHTML = !items.size ? '' : `<div class="hero"><div><p>المتوفر الآن</p><b>${sum}</b><p class="of">من ${got} دخلت المخزون، في ${kinds(items.size)}</p>${low ? `<button data-low>قارب النفاد: ${kinds(low)}</button>` : ''}</div><svg viewBox="0 0 398 253" role="img" aria-label="المتبقي ${Math.round(sum / (got || 1) * 100)} بالمئة">${pyramid(got ? sum / got : 0)}</svg></div>`;
+  $('hero').innerHTML = !items.size ? '' : `<div class="hero"><div><p>المتوفر الآن</p><b>${sum}</b><p class="of">من ${got} دخلت المخزون، في ${kinds(items.size)}</p>${low ? `<button data-low>قارب النفاد: ${kinds(low)}</button>` : ''}</div><svg viewBox="0 0 ${MARK.w} ${MARK.h}" role="img" aria-label="المتبقي ${Math.round(sum / (got || 1) * 100)} بالمئة">${pyramid(got ? sum / got : 0)}</svg></div>`;
   document.body.classList.toggle('none', !items.size); $('stockTools').hidden = !items.size; $('catChips').hidden = cats.length < 2 && !low;
   $('catChips').innerHTML = [['', 'الكل'], ...(low ? [['!low', 'قارب النفاد']] : []), ...cats.map(c => [c, c])].map(([v, t]) => `<button class="chip" data-cat="${esc(v)}" aria-pressed="${stockCat === v}">${esc(t)}</button>`).join('');
   const groups = new Map();

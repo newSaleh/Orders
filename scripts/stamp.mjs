@@ -1,4 +1,4 @@
-// يكتب بصمة الملفات في sw.js، فيعرف الجهاز أن إصدارًا جديدًا وصل. يعمل تلقائيًا قبل كل نشر
+// يكتب بصمة الملفات في sw.js، فيعرف الجهاز أن إصدارًا جديدًا وصل. شغّله قبل كل commit يغيّر public
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 const dir = new URL('../public/', import.meta.url), h = createHash('sha256');

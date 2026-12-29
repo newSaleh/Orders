@@ -49,8 +49,8 @@ textarea{line-height:1.8;resize:vertical;display:block}
 /* الشريط العلوي والتنقل */
 .top{position:sticky;top:0;z-index:4;padding-top:var(--st);background:var(--bg)}
 .top .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
-.brand{display:flex;align-items:center;gap:10px}.brand span:has(>svg){display:grid;place-items:center;width:46px;height:38px;border-radius:11px;background:#fff;box-shadow:0 0 0 1px #171a2c12}.brand svg{width:36px;display:block}
-.emblem{display:grid;place-items:center;background:#fff;border-radius:26px;width:176px;height:136px;margin:auto}.emblem svg{width:132px}
+.brand{display:flex;align-items:center;gap:10px}.brand span:has(>svg){display:grid;place-items:center;width:92px;height:52px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px #171a2c12}.brand svg{width:80px;display:block}
+.emblem{display:grid;place-items:center;background:#fff;border-radius:26px;width:210px;height:136px;margin:auto}.emblem svg{width:168px}
 .brand img{height:36px;max-width:110px;object-fit:contain;background:#fff;border-radius:9px;padding:3px}
 .brand h1{font-size:20px}.brand small{display:block;font:500 13px/1.2 var(--body);color:var(--soft)}
 #sync{font-size:13px;color:var(--soft);display:flex;align-items:center;gap:6px;margin-inline-start:auto;text-align:end}

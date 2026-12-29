@@ -2,6 +2,6 @@
   "name": "orders",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "scripts": { "dev": "wrangler dev", "stamp": "node scripts/stamp.mjs", "deploy": "wrangler deploy" },
   "devDependencies": { "wrangler": "4.177.0" }
 }
