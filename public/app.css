@@ -191,3 +191,4 @@ details summary{cursor:pointer;min-height:46px;display:flex;align-items:center;f
  :root{color-scheme:light!important;--bg:#f2f3f7;--card:#fff;--raise:#fff;--ink:#171a2c;--soft:#62667a;--line:#e3e4eb;--fill:#eaebf1;--blue:#2c40cf;--tint:#2c40cf;--wash:#e8ebfd;--warn:#a34a00;--warnbg:#fdeedb;--red:#c0262d;--redbg:#fdeaea}
  #toast,#pick div{background:#171a2c;color:#fff}#toast button{color:#ffd58a}.stage{background:#dcdee7}.sw input{background:#c9ccd8}.lg{fill:#149a39}.lr{fill:#ac1f20}.av{--c:#e6e9fd!important;--k:#2c40cf!important}
 }
+#iName{display:grid;gap:12px;background:var(--fill);border-radius:18px;padding:16px}#iName input{background:var(--card)}#iName [data-a]{background:var(--card)}

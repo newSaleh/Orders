@@ -229,28 +229,32 @@ $('add').onsubmit = async e => {
 };
 
 /* ---------- تفاصيل الصنف ---------- */
-let itemId = null, addId = null;
-function openItem(id, replace) { if (!items.has(id)) return; itemId = id; addId = null; drawItem(); showSheet('sItem', replace); }
+let itemId = null, addId = null, naming = false;
+function openItem(id, replace) { if (!items.has(id)) return; itemId = id; addId = null; naming = false; drawItem(); showSheet('sItem', replace); $('sItem').onleave = () => { if (naming) saveName(); }; }
 function drawItem() {
   const it = items.get(itemId); if (!it) return; const r = left(itemId), n = totalIn(it), l = lasts(itemId), open = $('itemBody').querySelector('details')?.open;
   $('sItemT').innerHTML = bdi(it.type);
   const H = [...adds(it).map(([k, a]) => ({ k, q: a.q, d: a.d, in: 1 })), ...outsOf(itemId)].sort((a, b) => byText(b.d, a.d) || (a.in || 0) - (b.in || 0));
-  $('itemBody').innerHTML = `<div class="facts">${avatar(it.cat)}<div class="mid"><b>${r}</b><p class="note">متبقية من ${n}، ${esc(it.cat)}</p>${gauge(n, r)}</div></div>${l ? `<p class="note">${l}</p>` : ''}
+  $('itemBody').innerHTML = `<div class="facts">${avatar(it.cat)}<div class="mid"><b>${r}</b><p class="note">متبقية من ${n}، ${esc(it.cat)}</p>${gauge(n, r)}</div>${naming ? '' : `<button class="btn" data-a="name">${icon('edit')}عدّل الاسم</button>`}</div>${naming ? `<form id="iName" autocomplete="off"><label><span class="lab">اسم القطعة</span><input id="iType" value="${esc(it.type)}" maxlength="120" enterkeyhint="done"></label><label><span class="lab">الصنف</span><input id="iCat" list="cats" value="${esc(it.cat)}" maxlength="60" enterkeyhint="done"></label><p class="err" id="eName" role="alert" hidden></p><div class="half"><button class="btn main">احفظ</button><button type="button" class="btn" data-a="noname">إلغاء</button></div></form>` : ''}${l ? `<p class="note">${l}</p>` : ''}
     <div class="half"><button class="btn main big" data-a="move"${r > 0 ? '' : ' disabled'}>${icon('send')}انقل</button><button class="btn soft big" data-a="more">${icon('plus')}أضف كمية</button></div>
     <form id="iMore" class="row" hidden style="justify-content:space-between"><span class="step"><button type="button" data-by="1" aria-label="زِد">+</button><input id="iQty" inputmode="numeric" value="1" aria-label="الكمية المضافة"><button type="button" data-by="-1" aria-label="أنقص">−</button></span><button class="btn main">أضفها إلى المخزون</button></form>
     <section><h3>الحركة</h3><ul class="hist">${H.map(h => h.in ? h.k === addId
       ? `<li><span class="ed"><input id="eq" inputmode="numeric" value="${h.q}" aria-label="العدد"><input id="ed" type="date" value="${esc(h.d)}" aria-label="التاريخ"><button class="icon danger" data-a="cut" aria-label="احذف هذه الكمية">${icon('trash')}</button></span></li>`
       : `<li><button class="go" data-add-id="${esc(h.k)}"><span class="q in" dir="ltr">+${h.q}</span><span class="mid">دخل المخزون</span><span class="date">${nice(h.d)}</span>${icon('edit')}</button></li>`
       : `<li><button class="go" data-move="${esc(h.k)}"><span class="q" dir="ltr">−${h.q}</span><span class="mid">${esc(h.to)}</span><span class="date">${nice(h.d)}</span>${icon('fwd')}</button></li>`).join('')}</ul></section>
-    <details${open ? ' open' : ''}><summary>عدّل البيانات والتنبيه</summary><div style="display:grid;gap:12px"><div class="half"><label><span class="lab">الصنف</span><input id="iCat" list="cats" value="${esc(it.cat)}" maxlength="60"></label><label><span class="lab">النوع</span><input id="iType" value="${esc(it.type)}" maxlength="120"></label></div>
-    <label><span class="lab">نبّهني عندما يبقى هذا العدد أو أقل</span><input id="iMin" inputmode="numeric" value="${it.min || ''}" placeholder="بدون تنبيه"></label><p class="note">يُحفظ التعديل تلقائيًا.</p></div></details>
+    <details${open ? ' open' : ''}><summary>نبّهني عند انخفاض الكمية</summary><div style="display:grid;gap:12px"><label><span class="lab">نبّهني عندما يبقى هذا العدد أو أقل</span><input id="iMin" inputmode="numeric" value="${it.min || ''}" placeholder="بدون تنبيه"></label><p class="note">يُحفظ التعديل تلقائيًا.</p></div></details>
     <button class="btn danger" data-a="del">${icon('trash')}احذف الصنف</button>`;
 }
 const setItem = async (patch, text) => { const id = itemId, old = copy(items.get(id)); if (await save(() => docOf('items', id).update(patch))) toast(text, () => save(() => docOf('items', id).set(old))); };
-$('itemBody').onsubmit = async e => { e.preventDefault(); const q = int($('iQty').value); if (!q) return toast('اكتب عددًا أكبر من صفر.'); document.activeElement.blur(); buzz(); await setItem({ adds: { [uid()]: { q, d: today() } } }, `زاد المخزون ${pieces(q)}`); drawItem(); };
+/* يتغير الاسم في المخزون وفي كل التقارير السابقة، لأنها تقرؤه من الصنف نفسه */
+async function saveName() {
+  const it = items.get(itemId), type = clean($('iType').value), cat = clean($('iCat').value), twin = sameItem(cat, type), err = t => { $('eName').textContent = t; $('eName').hidden = false; if (!$('sItem').open) toast('لم يتغير الاسم. ' + t); };
+  if (!it) return; if (!type || !cat) return err('اكتب الاسم والصنف.'); if (twin && twin[0] !== itemId) return err(`يوجد «${twin[1].type}» في ${twin[1].cat}. اختر اسمًا آخر.`);
+  naming = false; if (type !== it.type || cat !== it.cat) await setItem({ cat, type }, `صار الاسم ${type}`); if ($('sItem').open) drawItem();
+}
+$('itemBody').onsubmit = async e => { e.preventDefault(); if (e.target.id === 'iName') { document.activeElement.blur(); return saveName(); } const q = int($('iQty').value); if (!q) return toast('اكتب عددًا أكبر من صفر.'); document.activeElement.blur(); buzz(); await setItem({ adds: { [uid()]: { q, d: today() } } }, `زاد المخزون ${pieces(q)}`); drawItem(); };
 $('itemBody').onchange = async e => {
   const it = items.get(itemId), t = e.target; if (!it) return;
-  if (t.id === 'iCat' || t.id === 'iType') { const v = clean(t.value); if (!v) { t.value = t.id === 'iCat' ? it.cat : it.type; return toast('لا يمكن ترك الاسم فارغًا.'); } const cat = clean($('iCat').value), type = clean($('iType').value), twin = sameItem(cat, type); if (twin && twin[0] !== itemId) { t.value = t.id === 'iCat' ? it.cat : it.type; return toast('يوجد صنف آخر بالاسم نفسه.'); } if (v !== (t.id === 'iCat' ? it.cat : it.type)) await setItem({ cat, type }, 'حُفظ الاسم'); }
   if (t.id === 'iMin' && int(t.value) !== (it.min || 0)) await setItem({ min: int(t.value) }, int(t.value) ? 'سيظهر التنبيه عند ' + pieces(int(t.value)) : 'أُلغي التنبيه');
   if (t.id === 'eq' || t.id === 'ed') {
     const q = int($('eq').value), d = $('ed').value || today(), was = it.adds[addId], sum = totalIn(it) - was.q + q, out = gone.get(itemId) || 0;
@@ -262,6 +266,8 @@ $('itemBody').onclick = async e => {
   const b = e.target.closest('[data-a],[data-move],[data-add-id]'); if (!b) return; const it = items.get(itemId), id = itemId;
   if (b.dataset.move) return openMove(b.dataset.move, true);
   if (b.dataset.addId) { addId = b.dataset.addId; return drawItem(); }
+  if (b.dataset.a === 'name') { naming = true; drawItem(); return $('iType').select(); }
+  if (b.dataset.a === 'noname') { naming = false; return drawItem(); }
   if (b.dataset.a === 'move') return startMove([id], true);
   if (b.dataset.a === 'more') { $('iMore').hidden = !$('iMore').hidden; if (!$('iMore').hidden) $('iQty').select(); }
   if (b.dataset.a === 'cut') {
@@ -586,7 +592,7 @@ function changed() {
   tally(); if (view === 'stock') drawStock(); drawPick(); if (view === 'report') drawReport();
   if (view === 'compose' && draft) { if (!$('lines').contains(document.activeElement)) { drawLines(); drawRecent(); } paperUI(); }
   const busyIn = id => $(id).contains(document.activeElement) && /INPUT/.test(document.activeElement.tagName);
-  if ($('sItem').open && !busyIn('itemBody')) drawItem(); if ($('sMove').open) drawMove(); if ($('sAdd').open) drawHits();
+  if ($('sItem').open && !naming && !busyIn('itemBody')) drawItem(); if ($('sMove').open) drawMove(); if ($('sAdd').open) drawHits();
 }
 /* إصدار جديد: نحدّث فورًا إن كنت للتو فتحت التطبيق، وإلا نعرض زرًا */
 function worker() {
