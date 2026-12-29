@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مخزوني</title>
+<meta name="claude:search" content="سجل مخزون شخصي بالعربية: أضف الأصناف (حبر أو غيره) وأنواعها وأعدادها، وسجّل نقلها إلى الجهات مع المستلم والتاريخ. يحسب المتبقي، ويخرج تقرير PDF، ويجهّز ورقة تسليم A4 قابلة للتعديل بالطول أو بالعرض. Inventory tracker, stock transfer log and delivery label maker, blue and white, right-to-left.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0f1124);--ink:light-dark(#14163a,#eceefc);--soft:light-dark(#5a5d7e,#a9adcf);
+--line:light-dark(#d9dbe8,#30345a);--field:light-dark(#fff,#191c38);--tint:light-dark(#f1f2fb,#1a1d3b);
+--blue:light-dark(#2a3cc7,#2a36a0);--fill:light-dark(#2a3cc7,#8794ff);--pink:#d1006c;--pinktext:light-dark(#b8005f,#ff7dbb);
+--body:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;--head:"Alexandria","IBM Plex Sans Arabic",Tahoma,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding:80px 0 120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.3}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:10px;padding:8px 16px;background:var(--tint);font-weight:500}
+input,select,textarea{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);padding:8px 12px;font-size:16px}
+input[type=date]{appearance:none;-webkit-appearance:none;text-align:start}
+textarea{line-height:1.8;resize:vertical}
+label:not(.items label)>span,.lab{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+.main{background:var(--pink);color:#fff;font-weight:700}
+.ghost{background:none;border:1.5px solid var(--line)}
+.link{background:none;padding-inline:8px;color:var(--fill);text-decoration:underline;text-underline-offset:4px}
+.danger{color:var(--pinktext)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+header{background:var(--blue);color:#fff}
+.top{display:flex;align-items:center;gap:12px;padding-block:14px}
+.top h1{font-size:24px}
+#sync{font-size:13px;display:flex;align-items:center;gap:6px;margin-inline-end:auto}
+#sync::before{content:"";width:9px;height:9px;border-radius:50%;background:#ffd0e6}
+#sync.ok::before{background:#fff}
+#sync.bad{text-decoration:underline}
+nav{display:flex;gap:4px}
+nav button{background:none;color:#fff;padding-inline:14px}
+nav button[aria-current=page]{background:#fff;color:#2a3cc7;font-weight:700}
+#add{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.8fr) 92px auto;gap:12px;align-items:end;padding-block:10px 26px}
+#add label>span{color:#fff}
+#add input{border-color:transparent;background:#fff;color:#14163a}
+#add button{min-height:46px;padding-inline:28px}
+.sub{padding-block:6px 22px}
+.sub h2{font-size:clamp(24px,4vw,34px)}
+header :focus-visible{outline-color:#fff}
+
+main{padding-block:24px 130px}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.bar p{margin:0;font-weight:500}.bar input{max-width:280px}
+.cat{margin-top:22px;font-size:18px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));column-gap:40px}
+.items li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.items li:has(:checked){background:var(--tint)}
+.items label{flex:1;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:12px 8px;cursor:pointer}
+.items input{appearance:none;-webkit-appearance:none;width:26px;height:26px;min-height:0;padding:0;margin:0;border:2px solid var(--soft);border-radius:7px;grid-row:span 2;display:grid;place-items:center;cursor:pointer}
+.items input:checked{background:var(--pink);border-color:var(--pink)}
+.items input:checked::after{content:"";width:12px;height:6px;border:solid #fff;border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg)}
+.items input:disabled{opacity:.3}
+.name{font-weight:700;font-size:18px;overflow-wrap:anywhere}
+.left{text-align:end;line-height:1.1;white-space:nowrap;grid-row:span 2}
+.left b{font:700 26px/1 var(--head);display:block}.left small{font-size:13px;color:var(--soft)}
+.items .out .name,.out .left b{color:var(--soft)}
+.ticks{display:flex;flex-wrap:wrap;gap:3px}
+.ticks i{width:6px;height:14px;border-radius:2px;background:var(--fill)}
+.ticks i.o{background:none;box-shadow:inset 0 0 0 1px var(--soft);opacity:.6}
+.level{height:12px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--soft);max-width:260px;overflow:hidden}
+.level i{display:block;height:100%;background:var(--fill)}
+.empty{padding:clamp(24px,6vw,64px) 0;max-width:620px}
+.empty h2{font-size:28px;margin-bottom:16px}
+.empty ol{margin:0;padding-inline-start:24px;font-size:18px;line-height:2}
+#pick{position:fixed;inset:auto 0 0;background:var(--ink);color:var(--bg);z-index:5;padding-block:12px calc(12px + env(safe-area-inset-bottom,0px))}
+#pick .wrap{display:flex;align-items:center;gap:10px}
+#pick b{margin-inline-end:auto}#pick .link{color:inherit}
+
+.compose{display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.form{display:grid;gap:20px}
+.form h3{font-size:18px}
+.two{display:grid;grid-template-columns:124px minmax(0,1fr);gap:10px}
+.half{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.lines{list-style:none;margin:6px 0 0;padding:0}
+.lines li{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.lines small{display:block;font-size:13px;color:var(--soft)}
+.step{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:var(--field);width:max-content}
+.step button{background:none;width:44px;padding:0;font-size:22px;line-height:1}
+.step input{width:52px;border:0;padding:0;text-align:center;font-weight:700;background:none;min-height:44px;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{appearance:none}
+.step output{min-width:52px;text-align:center;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips button{border-radius:99px;font-size:15px}
+.seg{display:flex;background:var(--tint);border-radius:12px;padding:4px;width:max-content;max-width:100%}
+.seg button{background:none;border-radius:9px;padding-inline:20px}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:700}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.check input{width:22px;height:22px;min-height:0;accent-color:var(--pink)}
+.check span{margin:0;color:inherit;font-size:16px}
+.do{grid-column:1}.preview{grid-area:1/2/span 2/auto;position:sticky;top:16px;background:var(--tint);border-radius:14px;padding:clamp(12px,2.5vw,28px);display:grid;gap:16px;justify-items:center}
+.preview canvas{display:block;width:auto;max-width:100%;max-height:76vh;background:#fff;box-shadow:0 2px 14px #14163a40}
+.do{display:grid;gap:10px;border-top:2px solid var(--ink);padding-top:18px}
+.do .main{min-height:54px;font-size:18px}
+.do .half{gap:10px}
+.err{color:var(--pinktext);font-weight:500;margin:6px 0 0}
+
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-block:18px}
+.rep{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th{text-align:start;font-weight:500;font-size:14px;color:var(--soft);border-bottom:2px solid var(--ink);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:6px;vertical-align:middle;overflow-wrap:anywhere}
+td small{display:block;color:var(--soft);font-size:13px}
+td.n{font-weight:700;font-variant-numeric:tabular-nums}td.d{white-space:nowrap}
+td button{background:none;padding:4px 0;text-align:start;font-weight:700;width:100%;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:5px}
+.sum{margin:14px 0 0;font-weight:500}
+
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 24px));padding:22px;max-height:88vh;overflow:auto}
+dialog::backdrop{background:#0b0c1fa6}
+dialog h2{font-size:22px;margin-bottom:16px}
+.adds{list-style:none;padding:0;margin:0}
+.adds li{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+#toast{position:fixed;inset:auto 12px calc(86px + env(safe-area-inset-bottom,0px));margin:auto;width:max-content;max-width:calc(100vw - 24px);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 18px;display:flex;align-items:center;gap:12px;z-index:9;min-height:48px;box-shadow:0 4px 20px #0005}
+#toast button{background:none;color:inherit;text-decoration:underline;padding-inline:6px}
+
+@media(max-width:860px){.compose{grid-template-columns:minmax(0,1fr)}.preview{position:static;grid-area:auto}.preview canvas{max-height:none}}
+@media(max-width:640px){
+ .top{flex-wrap:wrap;row-gap:8px}nav{width:100%}nav button{flex:1}
+ #add{grid-template-columns:minmax(0,1fr) 84px;gap:10px;padding-bottom:20px}#add .t{grid-column:1/-1;grid-row:1}#add button{grid-column:1/-1}
+ .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pick .wrap{gap:4px}.do .half button{padding-inline:8px}
+ td,th{padding-inline:4px}td{font-size:15px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>مخزوني</h1>
+      <span id="sync" role="status">جارٍ الاتصال</span>
+      <nav aria-label="الأقسام">
+        <button data-go="stock">المخزون</button>
+        <button data-go="report">التقرير</button>
+      </nav>
+    </div>
+    <form id="add" autocomplete="off">
+      <label><span>الصنف</span><input id="aCat" list="cats" value="حبر" maxlength="60"></label>
+      <label class="t"><span>النوع</span><input id="aType" list="types" placeholder="مثال: 05A" maxlength="120" enterkeyhint="done"></label>
+      <label><span>العدد</span><input id="aQty" type="number" inputmode="numeric" min="1" max="99999" value="1"></label>
+      <button class="main">أضف</button>
+    </form>
+    <div class="sub" id="subCompose" hidden><h2 id="composeTitle">نقل وطباعة</h2></div>
+    <div class="sub" id="subReport" hidden><h2>التقرير</h2></div>
+  </div>
+</header>
+<datalist id="cats"></datalist><datalist id="types"></datalist><datalist id="people"></datalist><datalist id="places"></datalist>
+
+<main class="wrap">
+  <section id="vStock">
+    <div class="bar" id="stockBar" hidden><p id="total"></p><input id="find" type="search" placeholder="ابحث في المخزون" aria-label="ابحث في المخزون"></div>
+    <div id="list"></div>
+  </section>
+
+  <section id="vCompose" hidden>
+    <div class="compose">
+      <form class="form" id="form" autocomplete="off">
+        <div><h3>الأصناف</h3><ul class="lines" id="lines"></ul><p class="err" id="eLines" hidden></p></div>
+        <div>
+          <span class="lab">إلى</span>
+          <div class="two">
+            <select id="cKind" aria-label="نوع الجهة"><option>مستودع</option><option>فرع</option><option>إدارة</option><option>قسم</option><option value="">بدون</option></select>
+            <input id="cTo" aria-label="اسم الجهة" placeholder="مثال: السلي" list="places" maxlength="80">
+          </div>
+          <p class="err" id="eTo" hidden></p>
+          <div class="chips" id="recent"></div>
+        </div>
+        <div class="half">
+          <label><span>المستلم</span><input id="cName" placeholder="مثال: نزرول" list="people" maxlength="80"></label>
+          <label><span>تاريخ النقل</span><input id="cDate" type="date"></label>
+        </div>
+        <div>
+          <label><span>نص الورقة (عدّله كما تشاء)</span><textarea id="cText" rows="4"></textarea></label>
+          <div class="row"><button type="button" class="link" id="tplSave">اجعله النص الثابت</button><button type="button" class="link" id="tplReset">أعد النص الثابت</button></div>
+        </div>
+        <div class="row" style="gap:20px">
+          <div><span class="lab">اتجاه الورقة</span><div class="seg" id="orient"><button type="button" data-o="p">بالطول</button><button type="button" data-o="l">بالعرض</button></div></div>
+          <div><span class="lab">حجم النص</span><div class="step"><button type="button" data-size="scale" data-by="10" aria-label="كبّر النص">+</button><output id="oScale"></output><button type="button" data-size="scale" data-by="-10" aria-label="صغّر النص">−</button></div></div>
+          <div><span class="lab">حجم الجدول</span><div class="step"><button type="button" data-size="tscale" data-by="10" aria-label="كبّر الجدول">+</button><output id="oTscale"></output><button type="button" data-size="tscale" data-by="-10" aria-label="صغّر الجدول">−</button></div></div>
+        </div>
+        <div class="row" style="gap:4px 24px">
+          <label class="check"><input type="checkbox" id="cItems"><span>أظهر الأصناف في الورقة</span></label>
+          <label class="check"><input type="checkbox" id="cShowDate"><span>أظهر التاريخ</span></label>
+        </div>
+      </form>
+      <div class="preview" id="preview" role="img" aria-label="معاينة ورقة A4"></div>
+        <div class="do">
+          <button class="main" type="submit" form="form" id="bBoth">سجّل النقل ونزّل الورقة</button>
+          <div class="half"><button type="button" class="ghost" id="bSave">سجّل فقط</button><button type="button" class="ghost" id="bPaper">نزّل الورقة فقط</button></div>
+          <div class="row"><button type="button" class="link" id="bBack">رجوع</button><button type="button" class="link danger" id="bDel" hidden>احذف هذا النقل</button></div>
+        </div>
+    </div>
+  </section>
+
+  <section id="vReport" hidden>
+    <div class="rep">
+      <div class="seg" id="repKind"><button data-k="moves">المنقول</button><button data-k="stock">المتوفر</button></div>
+      <div class="row"><button class="main" id="repPdf">نزّل PDF</button><button class="ghost" id="repCsv">نزّل Excel ‏(CSV)</button></div>
+    </div>
+    <div class="filters">
+      <label><span>بحث</span><input id="fText" type="search"></label>
+      <label><span>الصنف</span><select id="fCat"></select></label>
+      <label data-m><span>الجهة</span><select id="fTo"></select></label>
+      <label data-m><span>الفترة</span><select id="fWhen"><option value="">كل الفترات</option><option value="month">هذا الشهر</option><option value="last">الشهر الماضي</option><option value="year">هذه السنة</option><option value="custom">من تاريخ إلى تاريخ</option></select></label>
+      <label data-c><span>من تاريخ</span><input id="fFrom" type="date"></label>
+      <label data-c><span>إلى تاريخ</span><input id="fUntil" type="date"></label>
+    </div>
+    <div id="table"></div>
+  </section>
+</main>
+
+<div id="pick" hidden><div class="wrap"><b id="pickN"></b><button class="link" id="pickNone">إلغاء</button><button class="main" id="pickGo">انقل أو اطبع</button></div></div>
+<dialog id="dlg" aria-labelledby="dlgT"><form method="dialog" id="dForm" autocomplete="off">
+  <h2 id="dlgT">تعديل الصنف</h2>
+  <div class="half"><label><span>الصنف</span><input id="dCat" list="cats" maxlength="60"></label><label><span>النوع</span><input id="dType" maxlength="120"></label></div>
+  <p class="lab" style="margin:18px 0 6px">الكميات التي دخلت المخزون</p>
+  <ul class="adds" id="dAdds"></ul>
+  <button type="button" class="link" id="dMore">أضف كمية</button>
+  <p class="err" id="eDlg" hidden></p>
+  <div class="row" style="margin-top:20px"><button class="main" type="submit">احفظ</button><button type="button" class="ghost" id="dClose">إلغاء</button><button type="button" class="link danger" id="dDel" style="margin-inline-start:auto">احذف الصنف</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>تراجع</button></div>
+
+<script>
+{
+/* ---------- أدوات ---------- */
+const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => iso(new Date());
+const nice = s => /^\d{4}-\d\d-\d\d$/.test(s || '') ? s.split('-').reverse().join('/') : '';
+const int = v => { v = Math.floor(Number(String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)))); return v > 0 ? Math.min(v, 99999) : 0; };
+const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+const norm = s => clean(s).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const count = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? n + ' ' + few : n + ' ' + many;
+const pieces = n => n ? count(n, 'قطعة واحدة', 'قطعتان', 'قطع', 'قطعة') : 'لا شيء';
+const kinds = n => count(n, 'صنف واحد', 'صنفان', 'أصناف', 'صنفًا');
+const isAr = s => /[\u0600-\u06ff]/.test(s);
+const bdi = s => `<bdi dir="${isAr(s) ? 'rtl' : 'ltr'}">${esc(s)}</bdi>`;
+const byText = (a, b) => String(a).localeCompare(String(b), 'ar', {numeric: true});
+
+/* ---------- الحالة ---------- */
+const TPL = 'من الإدارة / الرياض\nإلى {الجهة}\nتسلم للأستاذ / {المستلم}';
+const paperDefaults = {tpl: TPL, orient: 'p', scale: 100, tscale: 100, items: true, showDate: true};
+let items = new Map(), moves = new Map(), prefs = {...paperDefaults};
+let db = null, dl = null, live = {items: false, transfers: false};
+let view = 'stock', sel = new Set(), draft = null, repKind = 'moves', shown = 200;
+const KEEP = ['aCat','aType','aQty','find','fText','fCat','fTo','fWhen','fFrom','fUntil'];
+const state = () => ({view, sel: [...sel], draft, repKind, f: Object.fromEntries(KEEP.map(i => [i, $(i).value]))});
+const remember = () => { try { localStorage.setItem('makhzoni', JSON.stringify(state())); } catch {} };
+
+/* ---------- حسابات ---------- */
+const adds = it => Object.entries(it.adds || {}).filter(([, a]) => a && a.q > 0).sort((a, b) => byText(a[1].d, b[1].d));
+let gone = new Map();
+const tally = () => { gone = new Map(); for (const m of moves.values()) for (const l of m.lines || []) gone.set(l.item, (gone.get(l.item) || 0) + l.qty); };
+const totalIn = it => adds(it).reduce((s, [, a]) => s + a.q, 0);
+const left = id => items.has(id) ? totalIn(items.get(id)) - (gone.get(id) || 0) : 0;
+const place = m => clean((m.kind || '') + ' ' + (m.to || ''));
+const known = l => items.get(l.item) || l;
+const moveList = () => [...moves].sort((a, b) => byText(b[1].date, a[1].date) || (b[1].at || 0) - (a[1].at || 0));
+
+/* ---------- الرسائل والحفظ ---------- */
+let toastT;
+function toast(text, undo) {
+  const t = $('toast'), b = t.lastElementChild;
+  t.firstElementChild.textContent = text; b.hidden = !undo; t.hidden = false;
+  b.onclick = () => { t.hidden = true; undo(); };
+  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, undo ? 9000 : 4000);
+}
+const why = e => e?.code === 'quota_exceeded' ? 'امتلأت مساحة الحفظ. احذف سجلات قديمة ثم أعد المحاولة.'
+  : e?.code === 'resource_exhausted' ? 'عمليات كثيرة في وقت قصير. انتظر قليلًا ثم أعد المحاولة.'
+  : 'لم يُحفظ. تحقق من الاتصال ثم أعد المحاولة.';
+async function save(fn) {
+  if (!db) { toast('لم يكتمل الاتصال بعد. انتظر لحظة ثم أعد المحاولة.'); return false; }
+  try { await fn(); return true; }
+  catch (e) { if (e?.code === 'unavailable') { await new Promise(r => setTimeout(r, 700)); try { await fn(); return true; } catch (e2) { e = e2; } } toast(why(e)); return false; }
+}
+const docOf = (c, id) => db.doc(c + '/' + id);
+
+/* ---------- التنقل ---------- */
+function go(v) {
+  if (v === 'compose' && !draft) v = 'stock';
+  view = v;
+  $('vStock').hidden = $('add').hidden = v !== 'stock';
+  $('vCompose').hidden = $('subCompose').hidden = v !== 'compose';
+  $('vReport').hidden = $('subReport').hidden = v !== 'report';
+  all('nav button').forEach(b => b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  if (v === 'compose') fillForm(); if (v === 'report') drawReport(); if (v === 'stock') drawStock();
+  drawPick(); remember();
+}
+const jump = v => { $('toast').hidden = true; go(v); scrollTo(0, 0); };
+
+/* ---------- المخزون ---------- */
+function gauge(n, r) {
+  if (n > 40) return `<span class="level"><i style="width:${Math.max(0, Math.min(100, r / n * 100))}%"></i></span>`;
+  return `<span class="ticks">${Array.from({length: n}, (_, i) => `<i${i < r ? '' : ' class="o"'}></i>`).join('')}</span>`;
+}
+function drawStock() {
+  const ready = live.items && live.transfers, q = norm($('find').value), groups = new Map();
+  if (ready) for (const id of [...sel]) if (left(id) <= 0) sel.delete(id);
+  let sum = 0, n = 0;
+  for (const [id, it] of items) {
+    const r = left(id); sum += Math.max(r, 0); if (r > 0) n++;
+    if (q && !norm(it.cat + ' ' + it.type).includes(q)) continue;
+    if (!groups.has(it.cat)) groups.set(it.cat, []); groups.get(it.cat).push([id, it, r]);
+  }
+  $('stockBar').hidden = !items.size;
+  $('total').textContent = n ? `المتوفر: ${pieces(sum)} في ${kinds(n)}` : 'نفد كل المخزون';
+  const f = document.activeElement?.id;
+  $('list').innerHTML = !items.size ? (ready
+    ? `<div class="empty"><h2>أضف أول صنف من الأعلى</h2><ol><li>اكتب النوع والعدد واضغط «أضف»</li><li>حدّد ما تريد نقله من القائمة</li><li>اكتب الجهة والمستلم، ثم نزّل الورقة واطبعها</li></ol></div>`
+    : `<p class="empty">جارٍ فتح مخزونك…</p>`)
+  : !groups.size ? `<p class="empty">لا يوجد صنف بهذا الاسم.</p>`
+  : [...groups].sort((a, b) => byText(a[0], b[0])).map(([c, rows]) => `<h2 class="cat">${esc(c)}</h2><ul class="items">` +
+    rows.sort((a, b) => (a[2] <= 0) - (b[2] <= 0) || byText(a[1].type, b[1].type)).map(([id, it, r]) => { const n = totalIn(it); return `<li class="${r > 0 ? '' : 'out'}"><label><input type="checkbox" id="s-${esc(id)}" data-id="${esc(id)}"${sel.has(id) ? ' checked' : ''}${r > 0 ? '' : ' disabled'}><span class="name">${bdi(it.type)}</span><span class="left"><b>${r > 0 ? r : r < 0 ? '<bdi dir="ltr">' + r + '</bdi>' : 'نفد'}</b><small>من ${n}</small></span>${gauge(n, r)}</label><button class="link" data-edit="${esc(id)}" aria-label="عدّل ${esc(it.type)}">عدّل</button></li>`; }).join('') + '</ul>').join('');
+  if (f?.startsWith('s-')) $(f)?.focus();
+  const opts = a => [...new Set(a)].filter(Boolean).sort(byText).map(v => `<option value="${esc(v)}">`).join('');
+  const I = [...items.values()], M = [...moves.values()];
+  $('cats').innerHTML = opts(['حبر', ...I.map(i => i.cat)]); $('types').innerHTML = opts(I.map(i => i.type));
+  $('people').innerHTML = opts(M.map(m => m.name)); $('places').innerHTML = opts(M.map(m => m.to));
+}
+function drawPick() { $('pick').hidden = view !== 'stock' || !sel.size || !items.size; $('pickN').textContent = sel.size ? 'حدّدت ' + kinds(sel.size) : ''; }
+
+$('add').onsubmit = async e => {
+  e.preventDefault();
+  const cat = clean($('aCat').value) || 'حبر', type = clean($('aType').value), q = int($('aQty').value);
+  if (!type) { $('aType').focus(); return toast('اكتب النوع أولًا.'); }
+  if (!q) { $('aQty').focus(); return toast('اكتب عددًا أكبر من صفر.'); }
+  const same = [...items].find(([, i]) => norm(i.cat) === norm(cat) && norm(i.type) === norm(type));
+  const id = same ? same[0] : uid(), k = uid(), add = {[k]: {q, d: today()}};
+  $('aType').value = ''; $('aQty').value = 1; $('aType').focus(); remember();
+  const ok = await save(() => same ? docOf('items', id).update({adds: add}) : docOf('items', id).set({cat, type, adds: add, at: Date.now()}));
+  if (!ok) { if (!$('aType').value) { $('aType').value = type; $('aQty').value = q; } return; }
+  toast(same ? `زاد ${type} بعدد ${q}` : `أُضيف ${type}`, () => save(() => same ? docOf('items', id).update({adds: {[k]: {q: 0, d: today()}}}) : docOf('items', id).delete()));
+};
+$('list').onchange = e => { const id = e.target.dataset.id; if (!id) return; e.target.checked ? sel.add(id) : sel.delete(id); drawPick(); remember(); };
+$('list').onclick = e => { const b = e.target.closest('[data-edit]'); if (b) openItem(b.dataset.edit); };
+$('find').oninput = () => { drawStock(); remember(); };
+$('pickNone').onclick = () => { sel.clear(); drawStock(); drawPick(); remember(); };
+$('pickGo').onclick = () => {
+  const lines = [...sel].filter(id => items.has(id)).map(id => { const i = items.get(id); return {item: id, cat: i.cat, type: i.type, qty: 1}; });
+  draft = {...prefs, id: null, lines, kind: 'مستودع', to: '', name: '', date: null}; jump('compose');
+};
+all('nav button').forEach(b => b.onclick = () => jump(b.dataset.go));
+
+/* ---------- تعديل صنف ---------- */
+let editing = null, dAdds = [];
+function openItem(id) {
+  const it = items.get(id); if (!it) return;
+  editing = id; $('dCat').value = it.cat; $('dType').value = it.type; $('eDlg').hidden = true;
+  dAdds = adds(it).map(([k, a]) => ({k, q: a.q, d: a.d})); drawAdds(); $('dlg').showModal();
+}
+const drawAdds = () => $('dAdds').innerHTML = dAdds.map((a, i) => a.off ? '' : `<li><input type="number" inputmode="numeric" min="1" id="dq${i}" data-i="${i}" data-f="q" value="${esc(a.q)}" aria-label="العدد"><input type="date" id="dd${i}" data-i="${i}" data-f="d" value="${esc(a.d)}" aria-label="تاريخ الإضافة"><button type="button" class="link danger" data-off="${i}">احذف</button></li>`).join('');
+$('dAdds').oninput = e => { const {i, f} = e.target.dataset; if (f) dAdds[i][f] = e.target.value; };
+$('dAdds').onclick = e => { const i = e.target.dataset.off; if (i) { dAdds[i].off = 1; drawAdds(); } };
+$('dMore').onclick = () => { dAdds.push({k: uid(), q: '', d: today()}); drawAdds(); $('dq' + (dAdds.length - 1)).focus(); };
+$('dClose').onclick = () => $('dlg').close();
+$('dForm').onsubmit = async e => {
+  e.preventDefault();
+  const err = t => { $('eDlg').textContent = t; $('eDlg').hidden = false; };
+  const type = clean($('dType').value), cat = clean($('dCat').value) || 'حبر', id = editing;
+  if (!type) return err('اكتب النوع.');
+  if (dAdds.some(a => !a.off && !int(a.q))) return err('اكتب عددًا أكبر من صفر أمام كل كمية، أو احذفها.');
+  const sum = dAdds.reduce((s, a) => s + (a.off ? 0 : int(a.q)), 0), out = gone.get(id) || 0;
+  if (sum < out) return err(`نُقل من هذا الصنف ${pieces(out)}، فلا يمكن أن يقل الوارد عن ذلك.`);
+  if (!sum) return err('أبقِ كمية واحدة على الأقل، أو احذف الصنف.');
+  const map = Object.fromEntries(dAdds.map(a => [a.k, {q: a.off ? 0 : int(a.q), d: a.d || today()}]));
+  if (await save(() => docOf('items', id).update({cat, type, adds: map}))) { $('dlg').close(); toast('حُفظ التعديل'); }
+};
+$('dDel').onclick = async () => {
+  const id = editing, old = JSON.parse(JSON.stringify(items.get(id)));
+  if (await save(() => docOf('items', id).delete())) { $('dlg').close(); toast('حُذف ' + old.type, () => save(() => docOf('items', id).set(old))); }
+};
+
+/* ---------- نص الورقة: القالب يتبع الجهة والمستلم حتى بعد التعديل ---------- */
+const DOTS = {to: '…………', name: '………'};
+const dest = d => d.to ? (d.kind ? d.kind + ' / ' : '') + d.to : (d.kind ? d.kind + ' / ' : '') + DOTS.to;
+const textOf = d => d.tpl.split('{الجهة}').join(dest(d)).split('{المستلم}').join(d.name || DOTS.name);
+function swap(text, value, token) {
+  for (let i = text.indexOf(value); i >= 0; i = text.indexOf(value, i + 1)) {
+    const a = text[i - 1], b = text[i + value.length];
+    if ((!a || /[\s/:،]/.test(a)) && (!b || /[\s/:،.]/.test(b))) return text.slice(0, i) + token + text.slice(i + value.length);
+  }
+  return text;
+}
+const toTpl = (text, d) => swap(swap(text, dest(d), '{الجهة}'), d.name || DOTS.name, '{المستلم}');
+
+/* ---------- شاشة النقل ---------- */
+const room = l => { const was = draft.id ? (moves.get(draft.id)?.lines || []).filter(x => x.item === l.item).reduce((s, x) => s + x.qty, 0) : 0; return items.has(l.item) ? Math.max(left(l.item) + was, 0) : l.qty; };
+function drawLines() {
+  $('lines').innerHTML = draft.lines.map((l, i) => { const k = known(l), m = room(l); return `<li><span><b>${bdi(k.type)}</b><small>${esc(k.cat)}، المتوفر ${m}</small></span><span class="step"><button type="button" data-n="${i}" data-by="1" aria-label="زِد">+</button><input id="q${i}" data-q="${i}" inputmode="numeric" value="${esc(l.qty)}" aria-label="عدد ${esc(k.type)}"><button type="button" data-n="${i}" data-by="-1" aria-label="أنقص">−</button></span><button type="button" class="link danger" data-x="${i}" aria-label="أزل ${esc(k.type)}" style="padding:0">أزل</button></li>`; }).join('');
+}
+function drawRecent() {
+  const seen = new Map();
+  for (const [, m] of moveList()) if (m.to && !seen.has(place(m))) seen.set(place(m), m);
+  $('recent').innerHTML = [...seen].slice(0, 6).map(([t, m]) => `<button type="button" data-kind="${esc(m.kind)}" data-to="${esc(m.to)}" data-name="${esc(m.name)}">${esc(t)}</button>`).join('');
+}
+function fillForm() {
+  const d = draft, ed = !!d.id;
+  $('composeTitle').textContent = ed ? 'تعديل نقل سابق' : 'نقل وطباعة';
+  $('bBoth').textContent = ed ? 'احفظ ونزّل الورقة' : 'سجّل النقل ونزّل الورقة'; $('bSave').textContent = ed ? 'احفظ فقط' : 'سجّل فقط'; $('bDel').hidden = !ed;
+  $('cKind').value = d.kind; $('cTo').value = d.to; $('cName').value = d.name; $('cDate').value = d.date || today();
+  $('cText').value = textOf(d); $('cItems').checked = d.items; $('cShowDate').checked = d.showDate;
+  $('eTo').hidden = $('eLines').hidden = true;
+  drawLines(); drawRecent(); paperUI();
+}
+let frame = 0;
+function paperUI() {
+  all('#orient button').forEach(b => b.setAttribute('aria-pressed', b.dataset.o === draft.orient));
+  $('oScale').textContent = draft.scale + '%'; $('oTscale').textContent = draft.tscale + '%';
+  cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { if (view === 'compose' && draft) $('preview').replaceChildren(...paint(layPaper(draft), Math.min(2, devicePixelRatio || 1) * 1.2)); });
+  remember();
+}
+const fields = () => { draft.kind = $('cKind').value; draft.to = clean($('cTo').value); draft.name = clean($('cName').value); $('cText').value = textOf(draft); $('eTo').hidden = true; paperUI(); };
+$('cKind').onchange = $('cName').oninput = $('cTo').oninput = fields;
+$('cTo').onchange = () => {
+  const m = moveList().find(([, m]) => norm(m.to) === norm($('cTo').value));
+  if (m && !$('cName').value && m[1].name) { $('cName').value = m[1].name; fields(); }
+};
+$('recent').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('cKind').value = b.dataset.kind; $('cTo').value = b.dataset.to; $('cName').value = b.dataset.name; fields(); };
+$('cDate').onchange = e => { draft.date = e.target.value || null; if (!draft.date) e.target.value = today(); paperUI(); };
+$('cText').oninput = e => { draft.tpl = toTpl(e.target.value, draft); paperUI(); };
+$('tplReset').onclick = () => { draft.tpl = prefs.tpl; $('cText').value = textOf(draft); paperUI(); };
+$('tplSave').onclick = async () => { const tpl = draft.tpl, old = prefs.tpl; if (await setPrefs({tpl})) toast('صار هذا هو النص الثابت لكل ورقة جديدة', () => setPrefs({tpl: old})); };
+$('cItems').onchange = e => { draft.items = e.target.checked; paperUI(); };
+$('cShowDate').onchange = e => { draft.showDate = e.target.checked; paperUI(); };
+$('orient').onclick = e => { if (e.target.dataset.o) { draft.orient = e.target.dataset.o; paperUI(); } };
+$('form').addEventListener('click', e => { const b = e.target.closest('[data-size]'); if (b) { const k = b.dataset.size; draft[k] = Math.max(50, Math.min(200, draft[k] + +b.dataset.by)); paperUI(); } });
+const setQty = (i, v) => { const l = draft.lines[i]; l.qty = Math.max(1, Math.min(v || 1, Math.max(1, room(l)))); $('eLines').hidden = true; };
+$('lines').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.n) { setQty(b.dataset.n, draft.lines[b.dataset.n].qty + +b.dataset.by); $('q' + b.dataset.n).value = draft.lines[b.dataset.n].qty; }
+  else { const [l] = draft.lines.splice(b.dataset.x, 1); sel.delete(l.item); drawLines(); }
+  paperUI();
+};
+$('lines').oninput = e => { const i = e.target.dataset.q; if (i && int(e.target.value)) { setQty(i, int(e.target.value)); paperUI(); } };
+$('lines').onchange = e => { const i = e.target.dataset.q; if (!i) return; const want = int(e.target.value); setQty(i, want); e.target.value = draft.lines[i].qty; if (want > draft.lines[i].qty) { $('eLines').textContent = `المتوفر ${draft.lines[i].qty} فقط.`; $('eLines').hidden = false; } paperUI(); };
+
+async function setPrefs(p) {
+  const next = {...prefs, ...p};
+  if (JSON.stringify(next) === JSON.stringify(prefs)) return true;
+  const old = prefs; prefs = next;
+  const ok = await save(() => docOf('settings', 'paper').set(next)); if (!ok) prefs = old; return ok;
+}
+function check() {
+  const bad = (id, t, f) => { $(id).textContent = t; $(id).hidden = false; $(f)?.focus(); return false; };
+  if (!draft.lines.length) return bad('eLines', 'لا توجد أصناف. ارجع إلى المخزون وحدّد ما تريد نقله.');
+  const over = draft.lines.find(l => l.qty > room(l));
+  if (over) return bad('eLines', `المتوفر من ${known(over).type} هو ${room(over)} فقط.`);
+  if (!draft.to) return bad('eTo', 'اكتب اسم الجهة لتسجيل النقل.', 'cTo');
+  return true;
+}
+let busy = false;
+async function record() {
+  if (busy) return; busy = true;
+  const d = draft, id = d.id || (d.newId ||= uid()), old = d.id && moves.get(id) ? JSON.parse(JSON.stringify(moves.get(id))) : null;
+  const body = {lines: d.lines.map(l => ({item: l.item, cat: known(l).cat, type: known(l).type, qty: l.qty})), kind: d.kind, to: d.to, name: d.name, date: d.date || today(), at: old?.at || Date.now(),
+    paper: {tpl: d.tpl, orient: d.orient, scale: d.scale, tscale: d.tscale, items: d.items, showDate: d.showDate}};
+  const ok = await save(() => docOf('transfers', id).set(body)); busy = false;
+  if (!ok) return;
+  const {orient, scale, tscale, items: it, showDate} = d; if (!d.id) setPrefs({orient, scale, tscale, items: it, showDate});
+  if (draft === d) { draft = null; sel.clear(); if (view === 'compose') jump(d.id ? 'report' : 'stock'); else remember(); }
+  toast(d.id ? 'حُفظ التعديل' : `سُجّل النقل إلى ${place(body)}`, () => save(() => old ? docOf('transfers', id).set(old) : docOf('transfers', id).delete()));
+}
+const paperFile = () => give('ورقة ' + (place(draft) || 'تسليم') + ' ' + (draft.date || today()) + '.pdf', () => pdf(layPaper(draft), 300 / 72));
+$('form').onsubmit = e => { e.preventDefault(); if (!check() || busy) return; paperFile(); record(); };
+$('form').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); e.target.blur(); } };
+$('bSave').onclick = () => check() && record();
+$('bPaper').onclick = paperFile;
+$('bBack').onclick = () => { const v = draft.id ? 'report' : 'stock'; draft = null; jump(v); };
+$('bDel').onclick = async () => { const id = draft.id, old = JSON.parse(JSON.stringify(moves.get(id) || null)); if (!old) return; if (await save(() => docOf('transfers', id).delete())) { draft = null; jump('report'); toast('حُذف النقل وعادت الكمية إلى المخزون', () => save(() => docOf('transfers', id).set(old))); } };
+function openMove(id) { const m = moves.get(id); if (!m) return; draft = {...prefs, ...m.paper, id, lines: m.lines.map(l => ({...l})), kind: m.kind || '', to: m.to || '', name: m.name || '', date: m.date}; jump('compose'); }
+
+/* ---------- التقرير ---------- */
+function span() {
+  const w = $('fWhen').value, n = new Date(), y = n.getFullYear(), m = n.getMonth();
+  return w === 'month' ? [iso(new Date(y, m, 1)), iso(new Date(y, m + 1, 0))] : w === 'last' ? [iso(new Date(y, m - 1, 1)), iso(new Date(y, m, 0))]
+    : w === 'year' ? [y + '-01-01', y + '-12-31'] : w === 'custom' ? [$('fFrom').value, $('fUntil').value] : ['', ''];
+}
+function report() {
+  const q = norm($('fText').value), c = $('fCat').value, t = $('fTo').value, [a, b] = span(), hit = s => !q || norm(s).includes(q);
+  if (repKind === 'stock') return [...items].map(([id, i]) => ({id, cat: i.cat, type: i.type, in: totalIn(i), out: gone.get(id) || 0, left: left(id)})).filter(r => (!c || r.cat === c) && hit(r.cat + ' ' + r.type)).sort((x, y) => byText(x.cat, y.cat) || byText(x.type, y.type));
+  return moveList().filter(([, m]) => (!t || place(m) === t) && (!a || m.date >= a) && (!b || m.date <= b)).flatMap(([id, m]) => m.lines.map(l => ({id, cat: known(l).cat, type: known(l).type, qty: l.qty, to: place(m), name: m.name, date: m.date}))).filter(r => (!c || r.cat === c) && hit([r.cat, r.type, r.to, r.name].join(' ')));
+}
+function options(id, list, any) { const s = $(id), v = s.value || s.dataset.want || ''; s.innerHTML = `<option value="">${any}</option>` + [...new Set(list)].filter(Boolean).sort(byText).map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join(''); s.value = v; if (s.selectedIndex < 0) s.value = ''; else delete s.dataset.want; }
+function sumText(R) { return repKind === 'stock' ? `المجموع: دخل ${R.reduce((s, r) => s + r.in, 0)}، نُقل ${R.reduce((s, r) => s + r.out, 0)}، المتوفر ${R.reduce((s, r) => s + r.left, 0)}` : `المجموع: ${pieces(R.reduce((s, r) => s + r.qty, 0))}`; }
+function drawReport() {
+  options('fCat', [...[...items.values()].map(i => i.cat), ...[...moves.values()].flatMap(m => m.lines.map(l => known(l).cat))], 'كل الأصناف');
+  options('fTo', [...moves.values()].map(place), 'كل الجهات');
+  const mv = repKind === 'moves', R = report(), few = R.slice(0, shown);
+  all('#repKind button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === repKind));
+  all('[data-m]').forEach(e => e.hidden = !mv); all('[data-c]').forEach(e => e.hidden = !mv || $('fWhen').value !== 'custom');
+  $('repPdf').disabled = $('repCsv').disabled = !R.length;
+  $('table').innerHTML = !R.length ? `<p class="empty">${mv ? (moves.size ? 'لا يوجد نقل يطابق البحث.' : 'لم تسجّل أي نقل بعد. حدّد أصنافًا من المخزون ثم اضغط «انقل أو اطبع».') : (items.size ? 'لا يوجد صنف يطابق البحث.' : 'المخزون فارغ. أضف أول صنف من صفحة المخزون.')}</p>`
+  : `<table><thead><tr>${(mv ? ['النوع', 'العدد', 'الجهة', 'التاريخ'] : ['النوع', 'دخل', 'نُقل', 'المتوفر']).map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>` +
+    few.map(r => mv ? `<tr><td><button data-open="${esc(r.id)}">${bdi(r.type)}<small>${esc(r.cat)}</small></button></td><td class="n">${r.qty}</td><td>${esc(r.to)}<small>${esc(r.name)}</small></td><td class="d"><bdi dir="ltr">${nice(r.date)}</bdi></td></tr>`
+      : `<tr><td><b>${bdi(r.type)}</b><small>${esc(r.cat)}</small></td><td>${r.in}</td><td>${r.out}</td><td class="n">${r.left}</td></tr>`).join('') + `</tbody></table><p class="sum">${sumText(R)}</p>` + (R.length > few.length ? `<button id="more" class="ghost">اعرض المزيد (${R.length - few.length})</button>` : '');
+}
+$('repKind').onclick = e => { if (e.target.dataset.k) { repKind = e.target.dataset.k; shown = 200; drawReport(); remember(); } };
+$('table').onclick = e => { const b = e.target.closest('[data-open]'); if (b) openMove(b.dataset.open); else if (e.target.id === 'more') { shown += 200; drawReport(); } };
+['fText', 'fCat', 'fTo', 'fWhen', 'fFrom', 'fUntil'].forEach(i => $(i).oninput = () => { shown = 200; drawReport(); remember(); });
+const repCols = () => repKind === 'stock'
+  ? [['م', .08, (r, i) => i + 1], ['الصنف', .24, r => r.cat], ['النوع', .35, r => r.type, 1], ['دخل', .11, r => r.in], ['نُقل', .11, r => r.out], ['المتوفر', .11, r => r.left, 1]]
+  : [['م', .06, (r, i) => i + 1], ['الصنف', .14, r => r.cat], ['النوع', .24, r => r.type, 1], ['العدد', .08, r => r.qty, 1], ['الجهة', .19, r => r.to], ['المستلم', .15, r => r.name], ['التاريخ', .14, r => nice(r.date)]];
+const repTitle = () => repKind === 'stock' ? 'تقرير المخزون المتوفر' : 'تقرير الأصناف المنقولة';
+$('repPdf').onclick = () => give(repTitle() + ' ' + today() + '.pdf', () => {
+  const [a, b] = repKind === 'moves' ? span() : [], bits = [];
+  if (a) bits.push('من ' + nice(a)); if (b) bits.push('إلى ' + nice(b)); if (repKind === 'moves' && $('fTo').value) bits.push('الجهة: ' + $('fTo').value); if ($('fCat').value) bits.push('الصنف: ' + $('fCat').value); if (clean($('fText').value)) bits.push('بحث: ' + clean($('fText').value));
+  const R = report(); return pdf(layReport(repTitle(), bits.join('، '), repCols(), R, sumText(R)), 200 / 72);
+});
+$('repCsv').onclick = () => give(repTitle() + ' ' + today() + '.csv', () => {
+  const C = repCols(), cell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v) && isNaN(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  return '\ufeff' + [C.map(c => cell(c[0])), ...report().map((r, i) => C.map(c => cell(c[2](r, i))))].map(r => r.join(',')).join('\r\n');
+});
+async function give(filename, make) {
+  if (!dl) return toast('التنزيل غير متاح هنا. افتح الصفحة من claude.ai ثم أعد المحاولة.');
+  try { await dl.save({filename: filename.replace(/[\\/:*?"<>|]/g, '-'), data: make()}); }
+  catch (e) { if (e?.code !== 'declined') toast(e?.code === 'rate_limited' ? 'نافذة تنزيل أخرى مفتوحة. أغلقها ثم أعد المحاولة.' : e?.code === 'host_unavailable' ? 'هذا التطبيق لا يحفظ الملفات. افتح الصفحة من المتصفح.' : 'لم يُنزّل الملف. أعد المحاولة.'); }
+}
+
+/* ---------- رسم صفحات A4 (المعاينة وملف PDF من الرسم نفسه) ---------- */
+const FF = '"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif';
+const font = (size, bold) => `${bold ? 700 : 400} ${size}px ${FF}`;
+const mc = document.createElement('canvas').getContext('2d');
+const width = (s, size, bold) => { mc.font = font(size, bold); mc.direction = 'rtl'; return mc.measureText(s).width; };
+const txt = (s, x, y, size, bold, align = 'right', color = '#000') => c => { c.font = font(size, bold); c.textAlign = align; c.fillStyle = color; c.fillText(s, x, y); };
+const box = (x, y, w, h, color) => c => { c.fillStyle = color; c.fillRect(x, y, w, h); };
+function wrap(s, size, bold, max) {
+  const out = []; let cur = '';
+  for (let w of clean(s).split(' ')) {
+    if (cur && width(cur + ' ' + w, size, bold) <= max) { cur += ' ' + w; continue; }
+    if (cur) out.push(cur);
+    while (w.length > 1 && width(w, size, bold) > max) { let n = w.length - 1; while (n > 1 && width(w.slice(0, n), size, bold) > max) n--; out.push(w.slice(0, n)); w = w.slice(n); }
+    cur = w;
+  }
+  return out.concat(cur);
+}
+/* جدول من اليمين إلى اليسار؛ عمود = [عنوان، نسبة العرض، قيمة، عريض] */
+function grid(cols, rows, size, x, w) {
+  const p = size * .55, lh = size * 1.45;
+  const make = (vals, head) => {
+    const cells = vals.map((v, i) => wrap(v, size, head || cols[i][3], cols[i][1] * w - 2 * p)), h = Math.max(...cells.map(c => c.length)) * lh + size * .75;
+    return {h, ops: y => { const o = head ? [box(x, y, w, h, '#ececec'), box(x, y, w, .8, '#000')] : []; let r = x + w;
+      cells.forEach((c, i) => { const y0 = y + (h - c.length * lh) / 2 + lh * .7; c.forEach((s, j) => o.push(txt((isAr(vals[i]) ? '\u2067' : '\u2066') + s + '\u2069', r - p, y0 + j * lh, size, head || cols[i][3]))); o.push(box(r - .4, y, .8, h, '#000')); r -= cols[i][1] * w; });
+      o.push(box(x - .4, y, .8, h, '#000'), box(x - .4, y + h - .4, w + .8, .8, '#000')); return o; }};
+  };
+  return {head: make(cols.map(c => c[0]), true), rows: rows.map((r, i) => make(cols.map(c => c[2](r, i))))};
+}
+const isBold = line => { const i = line.indexOf('/'); if (i >= 0) return [line.slice(0, i + 1).trim(), line.slice(i + 1).trim()]; if (line.trim().split(/\s+/).length > 3) return [line.trim(), '']; const j = line.trim().indexOf(' '); return j < 0 ? ['', line.trim()] : [line.trim().slice(0, j), line.trim().slice(j + 1)]; };
+function layPaper(d) {
+  const [W, H] = d.orient === 'l' ? [842, 595] : [595, 842], M = 42, IW = W - 2 * M, AH = H - 2 * M;
+  const L = textOf(d).replace(/\s+$/, '').split('\n').map(isBold), full = L.map(([a, b]) => width(a + ' ', 100) + width(b, 100, 1));
+  const fit = IW / Math.max(1, ...full) * 100; let S = Math.min(56, fit * .76) * d.scale / 100; S = fit >= 24 ? Math.min(S, fit * .99) : 24 * Math.min(1, d.scale / 100);
+  const cut = s => L.flatMap(([a, b]) => { // تقسيم السطر الطويل مع حفظ الخط العريض
+    const words = [...a.split(' ').filter(Boolean).map(t => [t, 0]), ...b.split(' ').filter(Boolean).map(t => [t, 1])], out = []; let cur = [];
+    const w = r => width(r.filter(x => !x[1]).map(x => x[0]).join(' ') + ' ', s) + width(r.filter(x => x[1]).map(x => x[0]).join(' '), s, 1);
+    for (const t of words) { if (cur.length && w([...cur, t]) > IW) { out.push(cur); cur = []; } cur.push(t); }
+    out.push(cur); return out.map(r => [r.filter(x => !x[1]).map(x => x[0]).join(' '), r.filter(x => x[1]).map(x => x[0]).join(' ')]);
+  });
+  const rows = d.items ? d.lines.map(l => ({...known(l), qty: l.qty})) : [];
+  const cols = [['م', .1, (r, i) => i + 1], ['الصنف', .28, r => r.cat], ['النوع', .44, r => r.type, 1], ['العدد', .18, r => r.qty, 1]];
+  const tw = Math.min(IW, 640), tx = (W - tw) / 2; let T = 17 * d.tscale / 100, g, lines, th, dh, total;
+  const measure = () => { lines = cut(S); g = rows.length ? grid(cols, rows, T, tx, tw) : null; dh = d.showDate ? Math.max(T, 13) * 2.2 : 0; th = lines.length * S * 1.75; total = th + dh + (g ? 12 + g.head.h + g.rows.reduce((s, r) => s + r.h, 0) : 0); };
+  measure(); while (total > AH && T > 11 && g) { T = Math.max(11, T - .5); measure(); } while (total > AH && S > 20) { S--; measure(); }
+  const pages = [[]]; let o = pages[0], y = M + Math.max(0, (AH - total) * .42);
+  for (const [a, b] of lines) {
+    if (y + S * 1.75 > H - M + 1) { pages.push(o = []); y = M; }
+    const wa = a ? width(a + (b ? ' ' : ''), S) : 0, x = W / 2 + (wa + width(b, S, 1)) / 2, base = y + S * 1.15;
+    if (a) o.push(txt(a, x, base, S)); if (b) o.push(txt(b, x - wa, base, S, 1)); y += S * 1.75;
+  }
+  if (d.showDate) { const s = Math.max(T, 13); o.push(txt('التاريخ: ' + nice(d.date || today()), W / 2, y + s * 1.3, s, 0, 'center')); y += dh; }
+  if (g) { y += 12; const head = () => { o.push(...g.head.ops(y)); y += g.head.h; }; head(); for (const r of g.rows) { if (y + r.h > H - M + 1) { pages.push(o = []); y = M; head(); } o.push(...r.ops(y)); y += r.h; } }
+  return {W, H, pages};
+}
+function layReport(title, sub, cols, rows, sum) {
+  const W = 595, H = 842, M = 36, g = grid(cols, rows, 10.5, M, W - 2 * M), pages = []; let o, y;
+  const open = first => { pages.push(o = []); y = M; if (first) { o.push(txt(title, W - M, y + 20, 22, 1), txt('تاريخ التقرير: ' + nice(today()), M, y + 18, 10.5, 0, 'left')); y += 34; if (sub) for (const s of wrap(sub, 11, 0, W - 2 * M)) { o.push(txt(s, W - M, y + 10, 11)); y += 17; } y += 8; } o.push(...g.head.ops(y)); y += g.head.h; };
+  open(true); for (const r of g.rows) { if (y + r.h > H - M - 20) open(); o.push(...r.ops(y)); y += r.h; }
+  if (y + 30 > H - M - 20) { pages.push(o = []); y = M; } o.push(txt(sum, W - M, y + 22, 12, 1));
+  pages.forEach((p, i) => p.push(txt(`صفحة ${i + 1} من ${pages.length}`, W / 2, H - M + 8, 9.5, 0, 'center')));
+  return {W, H, pages};
+}
+const sheet = (doc, ops, k) => { const c = document.createElement('canvas'); c.width = Math.round(doc.W * k); c.height = Math.round(doc.H * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.scale(k, k); x.direction = 'rtl'; x.textBaseline = 'alphabetic'; ops.forEach(f => f(x)); return c; };
+const paint = (doc, k) => doc.pages.map(p => sheet(doc, p, k));
+function pdf(doc, k) {
+  const parts = [], at = []; let size = 0; const enc = new TextEncoder();
+  const put = s => { const b = typeof s === 'string' ? enc.encode(s) : s; parts.push(b); size += b.length; };
+  const obj = (n, s) => { at[n] = size; put(n + ' 0 obj\n' + s + '\nendobj\n'); };
+  const N = doc.pages.length; put('%PDF-1.4\n');
+  obj(1, '<</Type/Catalog/Pages 2 0 R/Lang(ar)/ViewerPreferences<</PrintScaling/None>>>>');
+  obj(2, `<</Type/Pages/Count ${N}/Kids[${doc.pages.map((_, i) => 3 + i * 3 + ' 0 R').join(' ')}]>>`);
+  const [PW, PH] = doc.W < doc.H ? [595.28, 841.89] : [841.89, 595.28];
+  doc.pages.forEach((p, i) => {
+    const c = sheet(doc, p, k), bin = atob(c.toDataURL('image/jpeg', .92).split(',')[1]), jpg = Uint8Array.from(bin, x => x.charCodeAt(0)), n = 3 + i * 3, draw = `q ${PW} 0 0 ${PH} 0 0 cm /I Do Q`;
+    obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${PW} ${PH}]/Resources<</XObject<</I ${n + 1} 0 R>>>>/Contents ${n + 2} 0 R>>`);
+    at[n + 1] = size; put(`${n + 1} 0 obj\n<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`); put(jpg); put('\nendstream\nendobj\n');
+    obj(n + 2, `<</Length ${draw.length}>>\nstream\n${draw}\nendstream`); c.width = c.height = 0;
+  });
+  const x = size, n = 3 + N * 3;
+  put(`xref\n0 ${n}\n0000000000 65535 f \n` + Array.from({length: n - 1}, (_, i) => String(at[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<</Size ${n}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts, {type: 'application/pdf'});
+}
+
+/* ---------- المزامنة ---------- */
+function status(cls, text) { $('sync').className = cls; $('sync').textContent = text; }
+function changed() {
+  tally(); if (view === 'stock') drawStock(); drawPick(); if (view === 'report') drawReport();
+  if (view === 'compose' && draft && !$('lines').contains(document.activeElement)) { drawLines(); drawRecent(); }
+}
+async function connect() {
+  if (!window.claude?.use) return status('bad', 'افتح الصفحة من حسابك في Claude ليعمل الحفظ');
+  claude.use('downloads').then(d => dl = d, () => {});
+  const late = setTimeout(() => status('bad', 'تعذّر الاتصال، ما زلنا نحاول'), 10000);
+  db = await claude.use('db').catch(() => null);
+  if (!db) { clearTimeout(late); return status('bad', 'سجّل الدخول إلى Claude ليعمل الحفظ'); }
+  const fresh = {}, fail = () => { clearTimeout(late); status('bad', 'انقطع الاتصال. أعد فتح الصفحة'); };
+  const watch = (name, fn) => db.collection(name).onSnapshot(s => {
+    fn(s); fresh[name] = !s.metadata.fromCache; if (fresh[name] || s.size) live[name] = true;
+    if (fresh.items && fresh.transfers) { clearTimeout(late); status('ok', 'متزامن'); } else if (live.items && live.transfers) status('', 'جارٍ المزامنة');
+    changed();
+  }, fail);
+  const map = s => new Map(s.docs.map(d => [d.id, d.data()]));
+  watch('items', s => items = map(s)); watch('transfers', s => moves = map(s));
+  db.doc('settings/paper').onSnapshot(s => { if (s.exists) prefs = {...paperDefaults, ...s.data()}; }, () => {});
+}
+function start(saved) {
+  if (!saved?.view) try { saved = JSON.parse(localStorage.getItem('makhzoni') || 'null'); } catch {}
+  if (saved?.view) {
+    sel = new Set(saved.sel); draft = saved.draft; repKind = saved.repKind || 'moves';
+    for (const [i, v] of Object.entries(saved.f || {})) if (KEEP.includes(i)) { $(i).value = v; if ($(i).value !== v) $(i).dataset.want = v; }
+  }
+  go(saved?.view || 'stock');
+  connect();
+}
+$('add').addEventListener('input', remember);
+addEventListener('visibilitychange', () => document.hidden && remember());
+window.claude?.hot?.snapshot?.(state);
+Promise.all([400, 700].map(w => document.fonts.load(`${w} 40px "IBM Plex Sans Arabic"`, 'مخزون 05A'))).then(() => { if (view === 'compose' && draft) paperUI(); }, () => {});
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
