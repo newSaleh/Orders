@@ -13,14 +13,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const txt = (s, x, y, size, bold, align = 'right', color = '#000') => c => { c.font = font(size, bold); c.textAlign = align; c.fillStyle = color; c.fillText(s, x, y); };
 const box = (x, y, w, h, color) => c => { c.fillStyle = color; c.fillRect(x, y, w, h); };
 const pic = (img, x, y, w, h) => c => c.drawImage(img, x, y, w, h);
-/* الهرم: ثلاث طبقات وقمة. يُطبع بالأسود عندما لا يوجد شعار مرفوع */
-const pyramid = (cx, y, h) => c => {
-  const half = h * .62;
-  [[0, .27], [.33, .6], [.66, 1]].forEach(([a, b]) => {
-    c.fillStyle = '#000'; c.beginPath(); c.moveTo(cx - half * a, y + h * a); c.lineTo(cx + half * .16 * a, y + h * a); c.lineTo(cx + half * .16 * b, y + h * b); c.lineTo(cx - half * b, y + h * b); c.fill();
-    c.fillStyle = '#777'; c.beginPath(); c.moveTo(cx + half * .16 * a, y + h * a); c.lineTo(cx + half * a, y + h * a); c.lineTo(cx + half * b, y + h * b); c.lineTo(cx + half * .16 * b, y + h * b); c.fill();
-  });
-};
+/* رمز الهرم الأصلي، دون كلمات. مرسوم متجهًا فيبقى حادًا في كل حجم */
+export const MARK = { w: 398, h: 252.5, green: 'M190 0L398 252.5L37 252.5L47 241L374.5 241L190.3 19.5L24.5 204.5L74.5 204.5L65.5 215.5L0 215.5zM189 33L355.5 234.5L83 234.5L92.5 223.5L331 223.5L189 51.5L73.5 181.5L95 181.5L85.5 192.5L50 192.5zM190 82.5L296 215.5L172 215.5L179 204.5L272.7 204.5L190 100zM190.5 115.5L250 192L187.5 192L194 180.5L226 180.5L190.5 133z', red: 'M186 81L48 241L62.5 241L186 98.5zM186 115L118 192L162 192L145 223.5L157.5 223.5L185 179.5L144.5 179.5L186 131zM92.5 223.5L110.5 200.5L151 200.5L137.5 223.5L123 223.5L128 213L116 213L108 223.5z' };
+const mark = (cx, y, h) => c => { const k = h / MARK.h; c.save(); c.translate(cx - MARK.w * k / 2, y); c.scale(k, k); c.fillStyle = '#149a39'; c.fill(new Path2D(MARK.green)); c.fillStyle = '#ac1f20'; c.fill(new Path2D(MARK.red)); c.restore(); };
 
 function wrap(s, size, bold, max) {
   const out = []; let cur = '';
@@ -89,8 +84,8 @@ export function layPaper(d, { text, rows, date, logo, name }) {
   const room = AH / Math.min(1, d.k / 100), pages = [[]]; let o = pages[0], y = 0, bw = 0, table = null;
   const need = h => { if (y + h > room + 1 && y > 0) { pages.push(o = []); y = 0; return true; } };
   if (d.logo) {
-    let lw = lh * 1.24;
-    if (logo) { const r = logo.naturalWidth / logo.naturalHeight || 1; let h = lh; lw = h * r; if (lw > IW) { lw = IW; h = lw / r; } o.push(pic(logo, -lw / 2, (lh - h) / 2, lw, h)); } else o.push(pyramid(0, 0, lh));
+    let lw = lh * MARK.w / MARK.h;
+    if (logo) { const r = logo.naturalWidth / logo.naturalHeight || 1; let h = lh; lw = h * r; if (lw > IW) { lw = IW; h = lw / r; } o.push(pic(logo, -lw / 2, (lh - h) / 2, lw, h)); } else o.push(mark(0, 0, lh));
     if (nh) { o.push(txt(iso(name), 0, lh + 17, 14, 1, 'center')); lw = Math.max(lw, width(name, 14, 1)); }
     bw = Math.max(bw, lw); y = top;
   }

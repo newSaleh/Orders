@@ -1,4 +1,4 @@
-import { layPaper, layReport, sheet as drawSheet, pdf, fontsReady } from './paper.js';
+import { MARK, layPaper, layReport, sheet as drawSheet, pdf, fontsReady } from './paper.js';
 
 /* ---------- أدوات ---------- */
 const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
@@ -29,15 +29,9 @@ const buzz = () => { try { navigator.vibrate?.(8); } catch {} };
 const LOOK = [['ink', /حبر|احبار|تونر|ink|toner/i], ['printer', /طابع|printer|ماسح|ناسخ/i], ['screen', /شاش|لابتوب|كمبيوتر|حاسب|لوح|ماوس|كيبورد|جهاز|هاتف|جوال/i], ['plug', /كيبل|كابل|سلك|شاحن|وصل|بطاري/i], ['pen', /قلم|اقلام|قرطاسي/i], ['page', /ورق|دفتر|ملف|ظرف|كرتون/i]];
 const look = cat => (LOOK.find(([, r]) => r.test(norm(cat))) || ['box'])[0];
 const avatar = (cat, ok) => { const l = look(cat); return `<span class="av ${l}">${icon(l)}${ok ? `<span class="ok">${icon('check')}</span>` : ''}</span>`; };
-/* هرم من ثماني طبقات، يضيء منه بقدر المتبقي */
-function pyramid(ratio) {
-  const n = 8, lit = ratio * n; let o = '';
-  for (let i = 0; i < n; i++) {
-    const a = i / n + (i ? .012 : 0), b = (i + 1) / n - .012, f = clamp(lit - (n - 1 - i), 0, 1), X = (t, s) => (100 + 92 * t * s).toFixed(1), Y = t => (5 + 118 * t).toFixed(1);
-    for (const [l, r, on] of [[-1, .16, '#d8932c'], [.16, 1, '#f9cd77']]) { const d = `M${X(a, l)} ${Y(a)}H${X(a, r)}L${X(b, r)} ${Y(b)}H${X(b, l)}z`; o += `<path d="${d}" fill="#fff" opacity="${l < 0 ? .13 : .2}"/>` + (f ? `<path d="${d}" fill="${on}" opacity="${(.25 + .75 * f).toFixed(2)}"/>` : ''); }
-  }
-  return o;
-}
+/* رمز الهرم بلون واحد، يمتلئ من الأسفل بقدر المتبقي */
+const pyramid = ratio => { const d = MARK.green + MARK.red, y = MARK.h * (1 - clamp(ratio, 0, 1)); return `<path d="${d}" fill="#fff" opacity=".24"/><clipPath id="fill"><path d="M0 ${y}H${MARK.w}V${MARK.h}H0z"/></clipPath><path d="${d}" fill="#fff" clip-path="url(#fill)"/>`; };
+const colored = `<svg viewBox="0 0 ${MARK.w} ${MARK.h}" aria-hidden="true"><path fill="#149a39" d="${MARK.green}"/><path fill="#ac1f20" d="${MARK.red}"/></svg>`;
 
 /* داخل Claude تُستعمل قاعدة بياناته، وخارجه خادم الصفحة نفسه (own.js) */
 const own = !window.claude?.use && location.protocol.startsWith('http');
@@ -160,7 +154,7 @@ function drawStock() {
   if (ready) for (const id of [...sel]) if (left(id) <= 0) sel.delete(id);
   let sum = 0, got = 0, low = 0; for (const [id, it] of items) { const r = left(id); sum += Math.max(r, 0); got += totalIn(it); if (isLow(it, r)) low++; }
   if ((stockCat === '!low' && !low) || (stockCat && stockCat !== '!low' && ready && !cats.includes(stockCat))) stockCat = '';
-  $('hero').innerHTML = !items.size ? '' : `<div class="hero"><div><p>المتوفر الآن</p><b>${sum}</b><p class="of">من ${got} دخلت المخزون، في ${kinds(items.size)}</p>${low ? `<button data-low>قارب النفاد: ${kinds(low)}</button>` : ''}</div><svg viewBox="0 0 200 128" role="img" aria-label="المتبقي ${Math.round(sum / (got || 1) * 100)} بالمئة">${pyramid(got ? sum / got : 0)}</svg></div>`;
+  $('hero').innerHTML = !items.size ? '' : `<div class="hero"><div><p>المتوفر الآن</p><b>${sum}</b><p class="of">من ${got} دخلت المخزون، في ${kinds(items.size)}</p>${low ? `<button data-low>قارب النفاد: ${kinds(low)}</button>` : ''}</div><svg viewBox="0 0 398 253" role="img" aria-label="المتبقي ${Math.round(sum / (got || 1) * 100)} بالمئة">${pyramid(got ? sum / got : 0)}</svg></div>`;
   document.body.classList.toggle('none', !items.size); $('stockTools').hidden = !items.size; $('catChips').hidden = cats.length < 2 && !low;
   $('catChips').innerHTML = [['', 'الكل'], ...(low ? [['!low', 'قارب النفاد']] : []), ...cats.map(c => [c, c])].map(([v, t]) => `<button class="chip" data-cat="${esc(v)}" aria-pressed="${stockCat === v}">${esc(t)}</button>`).join('');
   const groups = new Map();
@@ -171,7 +165,7 @@ function drawStock() {
   }
   const f = document.activeElement?.id;
   $('list').innerHTML = !items.size ? (ready
-    ? `<div class="card empty"><svg class="p" viewBox="0 0 200 128" style="background:var(--blue);border-radius:18px;padding:14px">${pyramid(.6)}</svg><h2>ابدأ بأول صنف</h2><p>أضف ما لديك من أحبار وغيرها بأعدادها، ثم حدّد منها ما تنقله واطبع ورقة التسليم.</p><button class="btn main big" data-add>${icon('plus')}أضف صنفًا</button></div>` : `<p class="empty note">جارٍ فتح مخزونك…</p>`)
+    ? `<div class="card empty"><span class="emblem">${colored}</span><h2>ابدأ بأول صنف</h2><p>أضف ما لديك من أحبار وغيرها بأعدادها، ثم حدّد منها ما تنقله واطبع ورقة التسليم.</p><button class="btn main big" data-add>${icon('plus')}أضف صنفًا</button></div>` : `<p class="empty note">جارٍ فتح مخزونك…</p>`)
     : !groups.size ? `<div class="empty"><h2>لا نتيجة</h2><p>لا يوجد صنف يطابق «${esc($('find').value)}».</p></div>`
     : '<div class="stockcols">' + [...groups].sort((a, b) => byText(a[0], b[0])).map(([c, rows]) => `<section><div class="gh"><h2 style="font-size:inherit">${esc(c)}</h2><span>${pieces(rows.reduce((s, r) => s + Math.max(0, r[2]), 0))}</span></div><ul class="list items">` +
       rows.sort((a, b) => (a[2] <= 0) - (b[2] <= 0) || byText(a[1].type, b[1].type)).map(([id, it, r]) => { const n = totalIn(it), lw = isLow(it, r) && r > 0; return `<li class="${r > 0 ? '' : 'out'}"><label><input type="checkbox" id="s-${esc(id)}" data-id="${esc(id)}"${sel.has(id) ? ' checked' : ''}${r > 0 ? '' : ' disabled'}>${avatar(it.cat, 1)}<span class="mid"><span class="name">${bdi(it.type)}</span> ${lw ? '<span class="tag">قارب النفاد</span>' : ''}${gauge(n, r)}</span><span class="num"><b>${r > 0 ? r : r < 0 ? '<bdi dir="ltr">' + r + '</bdi>' : 'نفد'}</b><small>من ${n}</small></span></label><button class="icon" data-item="${esc(id)}" aria-label="تفاصيل ${esc(it.type)}">${icon('dots')}</button></li>`; }).join('') + '</ul></section>').join('') + '</div>';
@@ -394,7 +388,7 @@ function drawPaper() {
   all('#orient button').forEach(b => b.setAttribute('aria-pressed', b.dataset.o === d.orient)); all('#colChips button').forEach(b => b.setAttribute('aria-pressed', !d.hide.includes(b.dataset.col)));
   $('cItems').checked = d.items; $('cShowDate').checked = d.showDate; $('cLogo').checked = d.logo;
   $('eHint').textContent = L.multi ? 'الأصناف كثيرة وامتدت إلى أكثر من صفحة. صغّر المحتوى ليجتمع في صفحة واحدة.' : touch ? 'اسحب المحتوى بإصبعك لتحريكه، وكبّره بإصبعين أو من الزوايا. المقبضان الأصفران لعرض الجدول.' : 'اسحب المحتوى لتحريكه، والزوايا لتكبيره. المقبضان الأصفران لعرض الجدول.';
-  $('logoNote').textContent = logoImg ? 'يُطبع الشعار أعلى الورقة' + (brand.name ? ' وتحته اسم المنشأة.' : '.') : 'لم ترفع شعارًا بعد، فيُطبع رسم الهرم مكانه.';
+  $('logoNote').textContent = logoImg ? 'يُطبع الشعار أعلى الورقة' + (brand.name ? ' وتحته اسم المنشأة.' : '.') : 'يُطبع رمز الهرم. ويمكنك رفع شعار آخر مكانه.';
   all('#eTabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tab)); all('[data-p]').forEach(p => p.hidden = p.dataset.p !== tab);
 }
 new ResizeObserver(() => paperUI()).observe($('stage')); small.addEventListener('change', () => { if (document.body.classList.contains('editing')) back(); paperUI(); });
@@ -530,7 +524,7 @@ function setBrand(b) {
   drawBrand(); paperUI();
 }
 function drawBrand() {
-  const box = $('logoBox'), img = box.querySelector('img'); if (brand.logo) { if (img?.src !== brand.logo) box.replaceChildren(Object.assign(new Image(), { src: brand.logo, alt: '' })); } else if (img) box.innerHTML = '<svg aria-hidden="true"><use href="#i-mark"/></svg>';
+  const box = $('logoBox'), img = box.querySelector('img'); if (brand.logo) { if (img?.src !== brand.logo) box.replaceChildren(Object.assign(new Image(), { src: brand.logo, alt: '' })); } else if (img) box.innerHTML = colored;
   $('brandName').textContent = brand.name || ''; $('brandName').hidden = !brand.name; $('logoLabel').textContent = brand.logo ? 'غيّر الشعار' : 'ارفع شعارك'; $('logoDel').hidden = !brand.logo;
 }
 const saveBrand = b => save(() => docOf('settings', 'brand').set(b));
@@ -569,7 +563,7 @@ $('logout').onclick = async () => {
 };
 
 /* ---------- الدخول ---------- */
-$('gPyr').innerHTML = pyramid(1); $('gSee').onchange = e => { for (const i of ['gPass', 'gAgain']) $(i).type = e.target.checked ? 'text' : 'password'; };
+$('gPyr').innerHTML = $('logoBox').innerHTML = colored; $('gSee').onchange = e => { for (const i of ['gPass', 'gAgain']) $(i).type = e.target.checked ? 'text' : 'password'; };
 async function gate() {
   const g = $('gate'), back = all('.top,main,#pick,#fab'); back.forEach(e => e.inert = true); closeAll(); all('dialog[open]').forEach(d => d.close());
   g.hidden = false; $('gText').textContent = 'جارٍ الاتصال…'; $('gGo').disabled = true;
