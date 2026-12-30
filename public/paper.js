@@ -60,7 +60,8 @@ const joinRun = (r, b) => r.filter(x => x[1] === b).map(x => x[0]).join(' ');
 const SAFE = 14; // أقل هامش تطبعه أغلب الطابعات
 
 /* d: إعدادات الورقة. text: النص النهائي. rows: الأصناف. logo: صورة أو null. name: اسم المنشأة */
-export function layPaper(d, { text, rows, date, logo, name }) {
+export function layPaper(d, { text, rows, date, logo, name, note }) {
+  note = d.notes === false ? '' : String(note || '').trim();
   const [W, H] = d.orient === 'l' ? [842, 595] : [595, 842], M = 42, IW = W - 2 * M, AH = H - 2 * M;
   const lines0 = text.replace(/\s+$/, '').split('\n').map(halves), full = lines0.map(([a, b]) => width(a + ' ', 100) + width(b, 100, 1));
   const fit = IW / Math.max(1, ...full) * 100;
@@ -72,10 +73,13 @@ export function layPaper(d, { text, rows, date, logo, name }) {
   });
   const hide = d.hide || [];
   const cols = [{ k: 'n', t: 'م', f: (r, i) => i + 1 }, { k: 'cat', t: 'الصنف', f: r => r.cat, flex: 1 }, { k: 'type', t: 'النوع', f: r => r.type, b: 1, flex: 1 }, { k: 'qty', t: 'العدد', f: r => r.qty, b: 1 }].filter(c => !hide.includes(c.k));
+  if (d.notes !== false && rows.some(r => clean(r.note))) cols.push({ k: 'note', t: 'ملاحظات', f: r => r.note, flex: 1 });
   const want = d.tw ? IW * d.tw / 100 : Math.min(IW, 640), shown = d.items && cols.length ? rows : [];
-  let T = 17 * d.tscale / 100, g, lines, dh, total;
+  let T = 17 * d.tscale / 100, g, lines, dh, total, N, nw, ns;
   const lh = d.logo ? 64 * (d.lscale || 100) / 100 : 0, nh = d.logo && name ? 22 : 0, top = d.logo ? lh + nh + 14 : 0;
-  const measure = () => { lines = cut(S); g = shown.length ? grid(cols, shown, T, want) : null; dh = d.showDate ? Math.max(T, 13) * 2.2 : 0; total = top + lines.length * S * 1.75 + dh + (g ? 12 + g.head.h + g.rows.reduce((s, r) => s + r.h, 0) : 0); };
+  const measure = () => { lines = cut(S); g = shown.length ? grid(cols, shown, T, want) : null; dh = d.showDate ? Math.max(T, 13) * 2.2 : 0;
+    ns = Math.max(T, 12); nw = g ? g.w : Math.min(IW, 460); N = note ? ('ملاحظات: ' + note).split('\n').flatMap(s => wrap(s, ns, 0, nw)) : [];
+    total = (N.length ? 12 + N.length * ns * 1.6 : 0) + top + lines.length * S * 1.75 + dh + (g ? 12 + g.head.h + g.rows.reduce((s, r) => s + r.h, 0) : 0); };
   measure();
   while (total > AH && T > 11 && g) { T = Math.max(11, T - .5); measure(); }
   while (total > AH && S > 20) { S--; measure(); }
@@ -100,6 +104,10 @@ export function layPaper(d, { text, rows, date, logo, name }) {
     const x = -g.w / 2, head = () => { o.push(...g.head.ops(x, y)); y += g.head.h; }; bw = Math.max(bw, g.w); table = { y, h: 0 }; const first = o; head();
     for (const r of g.rows) { if (need(r.h)) head(); o.push(...r.ops(x, y)); y += r.h; if (o === first) table.h = y - table.y; }
     if (pages[0] !== first) table = null;
+  }
+  if (N.length) {
+    y += 12; const w = Math.max(...N.map(s => width(s, ns))), edge = g ? g.w / 2 : w / 2; bw = Math.max(bw, w);
+    for (const s of N) { need(ns * 1.6); o.push(txt(iso(s), edge, y + ns * 1.1, ns)); y += ns * 1.6; }
   }
   const multi = pages.length > 1, bh = multi ? room : y;
   const most = Math.min((W - 2 * SAFE) / bw, multi ? 1 : (H - 2 * SAFE) / bh), k = Math.min(d.k / 100, most), hw = bw * k / 2, hh = bh * k / 2;

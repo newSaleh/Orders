@@ -1,7 +1,7 @@
 // خادم «مخزوني»: يقدّم الصفحة من public/ ويحفظ البيانات في مخزن واحد خلف كلمة مرور واحدة.
 import { DurableObject } from 'cloudflare:workers';
 
-const PATH = /^(items|transfers|settings)\/[\w-]{1,80}$/;
+const PATH = /^(items|transfers|notes|settings)\/[\w-]{1,80}$/;
 const COOKIE = '__Host-makhzoni', YEAR = 365 * 864e5;
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const random = n => hex(crypto.getRandomValues(new Uint8Array(n)));
