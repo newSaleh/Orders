@@ -169,15 +169,15 @@ function drawStock() {
   $('list').innerHTML = !items.size ? (ready
     ? `<div class="card empty"><span class="emblem">${logo}</span><h2>ابدأ بأول صنف</h2><p>أضف ما لديك من أحبار وغيرها بأعدادها، ثم حدّد منها ما تنقله واطبع ورقة التسليم.</p><button class="btn main big" data-add>${icon('plus')}أضف صنفًا</button></div>` : `<p class="empty note">جارٍ فتح مخزونك…</p>`)
     : !groups.size ? `<div class="empty"><h2>لا نتيجة</h2><p>لا يوجد صنف يطابق «${esc($('find').value)}».</p></div>`
-    : '<div class="stockcols">' + [...groups].sort((a, b) => byText(a[0], b[0])).map(([c, rows]) => `<section><div class="gh"><h2 style="font-size:inherit">${esc(c)}</h2><span>${pieces(rows.reduce((s, r) => s + Math.max(0, r[2]), 0))}</span></div><ul class="list items">` +
+    : '<div class="stockcols">' + [...groups].sort((a, b) => byText(a[0], b[0])).map(([c, rows]) => `<section><div class="gh"><h2 style="font-size:inherit"><button class="gn" data-rename-cat="${esc(c)}" aria-label="عدّل اسم الصنف ${esc(c)}">${esc(c)}${icon('edit')}</button></h2><span>${pieces(rows.reduce((s, r) => s + Math.max(0, r[2]), 0))}</span></div><ul class="list items">` +
       rows.sort((a, b) => (a[2] <= 0) - (b[2] <= 0) || byText(a[1].type, b[1].type)).map(([id, it, r]) => { const lw = isLow(it, r) && r > 0; return `<li class="${r > 0 ? '' : 'out'}"><label><input type="checkbox" id="s-${esc(id)}" data-id="${esc(id)}"${sel.has(id) ? ' checked' : ''}${r > 0 ? '' : ' disabled'}>${avatar(it.cat, 1)}<span class="mid"><span class="name">${bdi(it.type)}</span> ${lw ? '<span class="tag">قارب النفاد</span>' : ''}${noteLine(it.note)}</span><span class="num"><b>${r > 0 ? r : r < 0 ? '<bdi dir="ltr">' + r + '</bdi>' : 'نفد'}</b></span></label><button class="icon" data-item="${esc(id)}" aria-label="تفاصيل ${esc(it.type)}">${icon('dots')}</button></li>`; }).join('') + '</ul></section>').join('') + '</div>';
   if (f?.startsWith('s-')) $(f)?.focus({ preventScroll: true });
   const opts = a => [...new Set(a)].filter(Boolean).sort(byText).map(v => `<option value="${esc(v)}">`).join(''), M = [...moves.values()];
-  $('people').innerHTML = opts(M.map(m => m.name)); $('places').innerHTML = opts(M.map(m => m.to)); $('cats').innerHTML = opts(['حبر', ...cats]);
+  $('people').innerHTML = opts(M.map(m => m.name)); $('places').innerHTML = opts(M.map(m => m.to)); $('cats').innerHTML = opts(cats.length ? cats : ['حبر']);
 }
 function drawPick() { const on = view === 'stock' && sel.size > 0 && items.size > 0; $('pick').hidden = !on; document.body.classList.toggle('picking', on); if (on) $('pickN').textContent = 'حدّدت ' + kinds(sel.size); }
 $('list').onchange = e => { const id = e.target.dataset.id; if (!id) return; e.target.checked ? sel.add(id) : sel.delete(id); buzz(); drawPick(); remember(); };
-$('list').onclick = e => { const b = e.target.closest('[data-item]'); if (b) openItem(b.dataset.item); };
+$('list').onclick = e => { const b = e.target.closest('[data-item],[data-rename-cat]'); if (b) b.dataset.item ? openItem(b.dataset.item) : openCat(b.dataset.renameCat); };
 $('hero').onclick = e => { if (e.target.closest('[data-low]')) { stockCat = '!low'; drawStock(); remember(); } };
 $('catChips').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { stockCat = b.dataset.cat; drawStock(); remember(); } };
 $('find').oninput = () => { drawStock(); remember(); };
@@ -194,7 +194,7 @@ function startMove(ids, replace) {
 let bulk = false;
 function openAdd() { drawAdd(); $('aDone').innerHTML = ''; $('eAdd').hidden = true; showSheet('sAdd'); const f = bulk ? $('aBulk') : $('aCat').hidden ? $('aType') : $('aCat'); f.focus(); }
 function drawAdd() {
-  const cats = [...new Set(['حبر', ...[...items.values()].map(i => i.cat)])].sort(byText), cur = $('aCat').value || (items.size ? '' : 'حبر'); if (!$('aCat').value && !$('aCat').dataset.fresh) $('aCat').value = cats.includes(cur) ? cur : cats[0];
+  const cats = items.size ? [...new Set([...items.values()].map(i => i.cat))].sort(byText) : ['حبر'], cur = $('aCat').value || (items.size ? '' : 'حبر'); if (!$('aCat').value && !$('aCat').dataset.fresh) $('aCat').value = cats.includes(cur) ? cur : cats[0];
   const has = cats.includes($('aCat').value) && !$('aCat').dataset.fresh; $('aCat').hidden = has;
   $('aCats').innerHTML = cats.map(c => `<button type="button" class="chip" data-c="${esc(c)}" aria-pressed="${has && $('aCat').value === c}">${esc(c)}</button>`).join('') + `<button type="button" class="chip" data-new aria-pressed="${!has}">+ صنف آخر</button>`;
   $('one').hidden = false; $('one').children[1].hidden = $('one').children[3].hidden = bulk; $('many').hidden = !bulk; $('aNoteL').hidden = bulk;
@@ -231,6 +231,23 @@ $('add').onsubmit = async e => {
   toast(list.length > 1 ? `أُضيف ${kinds(list.length)}` : `أُضيف ${list[0].type}`, () => save(async () => { for (const u of undo) await u(); $('aDone').innerHTML = ''; }));
 };
 
+/* ---------- تعديل اسم صنف كامل، أو دمجه مع صنف موجود ---------- */
+let oldCat = '';
+const inCat = c => [...items].filter(([, i]) => i.cat === c);
+function openCat(c) { oldCat = c; $('catNew').value = c; $('eCat').hidden = true; $('catNote').textContent = `يتغير اسم «${c}» في كل قطعه (${inCat(c).length}) وفي التقارير السابقة. وإذا كتبت اسم صنف موجود فستُدمج القطع معه.`; showSheet('sCat'); $('catNew').select(); }
+$('catForm').onsubmit = async e => {
+  e.preventDefault(); const was = oldCat, err = t => { $('eCat').textContent = t; $('eCat').hidden = false; }; let name = clean($('catNew').value); if (!name) return err('اكتب اسم الصنف.'); if (name === was) return back();
+  const same = [...items.values()].find(i => i.cat !== was && norm(i.cat) === norm(name)); if (same) name = same.cat; // «احبار» و«أحبار» صنف واحد
+  const mine = inCat(was), twin = same && mine.find(([, i]) => sameItem(name, i.type) && sameItem(name, i.type)[1].cat !== was); if (twin) return err(`القطعة «${twin[1].type}» موجودة في الصنفين. غيّر اسم إحداهما أولًا.`);
+  document.activeElement.blur();
+  if (!await ask(same ? `دمج «${was}» مع «${name}»؟` : `تغيير «${was}» إلى «${name}»؟`, `يشمل التغيير ${mine.length === 1 ? 'قطعة واحدة' : count(mine.length, '', 'نوعين', 'أنواع', 'نوعًا')}. لا تتغير الكميات ولا سجل النقل.`, same ? 'ادمج' : 'غيّر الاسم', false)) return;
+  // قطع حُذفت من المخزون وبقي سجل نقلها: اسم صنفها محفوظ في النقل نفسه
+  const ids = mine.map(([k]) => k), old = [...moves].filter(([, m]) => m.lines.some(l => l.cat === was && !items.has(l.item))).map(([k, m]) => [k, copy(m.lines)]);
+  if (!await save(async () => { for (const k of ids) await docOf('items', k).update({ cat: name }); for (const [k, L] of old) await docOf('transfers', k).update({ lines: L.map(l => l.cat === was && !items.has(l.item) ? { ...l, cat: name } : l) }); })) return;
+  if (stockCat === was) stockCat = name; if ($('aCat').value === was) $('aCat').value = name; drawStock(); remember(); back();
+  setTimeout(() => toast(same ? 'دُمج الصنفان' : `صار الاسم ${name}`, () => save(async () => { for (const k of ids) if (items.has(k)) await docOf('items', k).update({ cat: was }); for (const [k, L] of old) if (moves.has(k)) await docOf('transfers', k).update({ lines: L }); })), 220);
+};
+
 /* ---------- تفاصيل الصنف ---------- */
 let itemId = null, addId = null, naming = false;
 function openItem(id, replace) { if (!items.has(id)) return; itemId = id; addId = null; naming = false; drawItem(); showSheet('sItem', replace); $('sItem').onleave = () => { if (naming) saveName(); saveNote(); }; }
@@ -240,7 +257,7 @@ function drawItem() {
   const it = items.get(itemId); if (!it) return; const r = left(itemId), n = totalIn(it), l = lasts(itemId), open = $('itemBody').querySelector('details')?.open;
   $('sItemT').innerHTML = bdi(it.type);
   const H = [...adds(it).map(([k, a]) => ({ k, q: a.q, d: a.d, in: 1 })), ...outsOf(itemId)].sort((a, b) => byText(b.d, a.d) || (a.in || 0) - (b.in || 0));
-  $('itemBody').innerHTML = `<div class="facts">${avatar(it.cat)}<div class="mid"><b>${r}</b><p class="note">متبقية من ${n}، ${esc(it.cat)}</p>${gauge(n, r)}</div>${naming ? '' : `<button class="btn" data-a="name">${icon('edit')}عدّل الاسم</button>`}</div>${naming ? `<form id="iName" autocomplete="off"><label><span class="lab">اسم القطعة</span><input id="iType" value="${esc(it.type)}" maxlength="120" enterkeyhint="done"></label><label><span class="lab">الصنف</span><input id="iCat" list="cats" value="${esc(it.cat)}" maxlength="60" enterkeyhint="done"></label><p class="err" id="eName" role="alert" hidden></p><div class="half"><button class="btn main">احفظ</button><button type="button" class="btn" data-a="noname">إلغاء</button></div></form>` : ''}${l ? `<p class="note">${l}</p>` : ''}
+  $('itemBody').innerHTML = `<div class="facts">${avatar(it.cat)}<div class="mid"><b>${r}</b><p class="note">متبقية من ${n}، ${esc(it.cat)}</p>${gauge(n, r)}</div>${naming ? '' : `<button class="btn" data-a="name">${icon('edit')}عدّل الاسم</button>`}</div>${naming ? `<form id="iName" autocomplete="off"><label><span class="lab">اسم القطعة</span><input id="iType" value="${esc(it.type)}" maxlength="120" enterkeyhint="done"></label><label><span class="lab">الصنف (لهذه القطعة وحدها)</span><input id="iCat" list="cats" value="${esc(it.cat)}" maxlength="60" enterkeyhint="done"></label><p class="err" id="eName" role="alert" hidden></p><div class="half"><button class="btn main">احفظ</button><button type="button" class="btn" data-a="noname">إلغاء</button></div></form>` : ''}${l ? `<p class="note">${l}</p>` : ''}
     <div class="half"><button class="btn main big" data-a="move"${r > 0 ? '' : ' disabled'}>${icon('send')}انقل</button><button class="btn soft big" data-a="more">${icon('plus')}أضف كمية</button></div>
     <form id="iMore" class="row" hidden style="justify-content:space-between"><span class="step"><button type="button" data-by="1" aria-label="زِد">+</button><input id="iQty" inputmode="numeric" value="1" aria-label="الكمية المضافة"><button type="button" data-by="-1" aria-label="أنقص">−</button></span><button class="btn main">أضفها إلى المخزون</button></form>
     <label><span class="lab">ملاحظة على القطعة (اختياري)</span><textarea id="iNote" rows="2" maxlength="1000" placeholder="مثال: واحد منها ينقصه كيبل الكهرباء">${esc(it.note || '')}</textarea></label>
