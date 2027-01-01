@@ -200,3 +200,5 @@ details summary{cursor:pointer;min-height:46px;display:flex;align-items:center;f
 .ln{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:-4px}.ln button{display:flex;align-items:center;gap:6px;min-height:36px;font-size:14px;color:var(--tint);font-weight:500;text-align:start;max-width:100%}.ln button svg{width:18px;height:18px}.ln button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ln input{min-height:42px}
 @media(max-width:1020px) and (min-width:900px){.tabs{margin-inline-start:4px}.tabs button{padding:0 9px}}
 .gn{display:inline-flex;align-items:center;gap:8px;font:inherit;min-height:44px;margin-block:-10px}.gn svg{width:18px;height:18px;color:var(--soft)}.gn:active{opacity:.6}
+.list .add1{min-height:40px;padding:0 14px;font-size:15px;margin-inline:6px 12px;flex:none}.out .sub{display:block}
+@media(min-width:900px){#stockTab{max-width:420px}}

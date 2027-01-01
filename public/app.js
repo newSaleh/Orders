@@ -45,7 +45,7 @@ const paperDefaults = { tpl: TPL, orient: 'p', scale: 100, tscale: 100, items: t
 const PAPER = Object.keys(paperDefaults), paperOnly = d => Object.fromEntries(PAPER.map(k => [k, d[k] ?? paperDefaults[k]]));
 let items = new Map(), moves = new Map(), notes = new Map(), prefs = { ...paperDefaults }, brand = {}, logoImg = null;
 let db = null, dl = null, live = { items: false, transfers: false }, account = null;
-let view = 'stock', sel = new Set(), draft = null, repKind = 'moves', shown = 150, stockCat = '';
+let view = 'stock', sel = new Set(), draft = null, repKind = 'moves', shown = 150, stockCat = '', stockTab = 'in';
 const KEEP = ['aCat', 'aType', 'aQty', 'aNote', 'nNew', 'aBulk', 'find', 'fText', 'fCat', 'fTo', 'fWhen', 'fFrom', 'fUntil'];
 const state = () => ({ view, sel: [...sel], draft, repKind, stockCat, f: Object.fromEntries(KEEP.map(i => [i, $(i).value])) });
 const remember = () => { try { localStorage.setItem('makhzoni', JSON.stringify(state())); } catch {} };
@@ -133,7 +133,7 @@ function go(v) {
   if (v === 'compose') fillForm(); if (v === 'report') drawReport(); if (v === 'stock') drawStock(); if (v === 'notes') drawNotes();
   drawPick(); remember(); if (moved) scrollTo(0, v === 'compose' ? 0 : scrolls[v] || 0);
 }
-all('.tabs button').forEach(b => b.onclick = () => { if (b.dataset.go === 'settings') return openSettings(); if (view === b.dataset.go) return scrollTo({ top: 0, behavior: 'smooth' }); closeAll(); go(b.dataset.go); });
+all('.tabs button').forEach(b => b.onclick = () => { if (b.dataset.go === 'settings') return openSettings(); if (b.dataset.go === 'stock' && stockTab !== 'in') setTab('in'); if (view === b.dataset.go) return scrollTo({ top: 0, behavior: 'smooth' }); closeAll(); go(b.dataset.go); });
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || top() || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !$('gate').hidden) return;
   if (e.key === '/') { e.preventDefault(); $(view === 'report' ? 'fText' : 'find').focus(); }
@@ -151,34 +151,42 @@ function gauge(n, r) {
   return `<span class="ticks">${Array.from({ length: n }, (_, i) => `<i${i < r ? '' : ' class="o"'}></i>`).join('')}</span>`;
 }
 const noteLine = s => s ? `<span class="nl">${icon('note')}<span>${esc(s)}</span></span>` : '';
+const inRow = ([id, it, r]) => `<li><label><input type="checkbox" id="s-${esc(id)}" data-id="${esc(id)}"${sel.has(id) ? ' checked' : ''}>${avatar(it.cat, 1)}<span class="mid"><span class="name">${bdi(it.type)}</span> ${isLow(it, r) ? '<span class="tag">قارب النفاد</span>' : ''}${noteLine(it.note)}</span><span class="num"><b>${r}</b></span></label><button class="icon" data-item="${esc(id)}" aria-label="تفاصيل ${esc(it.type)}">${icon('dots')}</button></li>`;
+/* ما نفد: آخر جهة أخذت منه، وزر لإضافة الكمية الجديدة */
+const outRow = ([id, it, r]) => { const o = outsOf(id)[0]; return `<li class="out"><button class="go" data-item="${esc(id)}">${avatar(it.cat)}<span class="mid"><span class="name">${bdi(it.type)}</span><span class="sub">${r < 0 ? `نُقل أكثر من المسجل بـ${-r}` : o ? `آخر نقل ${esc(day(o.d))} إلى ${esc(o.to)}` : 'لا توجد كمية مسجلة'}</span>${noteLine(it.note)}</span></button><button class="btn soft add1" data-item="${esc(id)}" data-more aria-label="أضف كمية إلى ${esc(it.type)}">${icon('plus')}أضف</button></li>`; };
 function drawStock() {
-  const ready = live.items && live.transfers, q = norm($('find').value), cats = [...new Set([...items.values()].map(i => i.cat))].sort(byText);
+  const ready = live.items && live.transfers, q = norm($('find').value), allCats = [...new Set([...items.values()].map(i => i.cat))].sort(byText), gone0 = stockTab === 'out';
   if (ready) for (const id of [...sel]) if (left(id) <= 0) sel.delete(id);
-  let sum = 0, low = 0; for (const [id, it] of items) { const r = left(id); sum += Math.max(r, 0); if (isLow(it, r)) low++; }
-  if ((stockCat === '!low' && !low) || (stockCat && stockCat !== '!low' && ready && !cats.includes(stockCat))) stockCat = '';
-  $('hero').innerHTML = !items.size ? '' : `<div class="hero"><p>المتوفر الآن</p><b>${sum}</b><p class="of">${pieceWord(sum)} في ${kinds(items.size)}</p>${low ? `<button data-low>قارب النفاد: ${kinds(low)}</button>` : ''}${logo}</div>`;
-  document.body.classList.toggle('none', !items.size); $('stockTools').hidden = !items.size; $('catChips').hidden = cats.length < 2 && !low;
-  $('catChips').innerHTML = [['', 'الكل'], ...(low ? [['!low', 'قارب النفاد']] : []), ...cats.map(c => [c, c])].map(([v, t]) => `<button class="chip" data-cat="${esc(v)}" aria-pressed="${stockCat === v}">${esc(t)}</button>`).join('');
-  const groups = new Map();
+  let sum = 0, low = 0, have = 0; const cats = new Set();
+  for (const [id, it] of items) { const r = left(id); if (r > 0) { have++; sum += r; if (isLow(it, r)) low++; } if (r > 0 !== gone0) cats.add(it.cat); }
+  const outN = items.size - have; if ((stockCat === '!low' && (!low || gone0)) || (stockCat && stockCat !== '!low' && ready && !cats.has(stockCat))) stockCat = '';
+  $('hero').innerHTML = !items.size ? '' : `<div class="hero"><p>المتوفر الآن</p><b>${sum}</b><p class="of">${have ? `${pieceWord(sum)} في ${kinds(have)}` : 'نفد كل شيء'}</p>${low ? `<button data-low>قارب النفاد: ${kinds(low)}</button>` : ''}${logo}</div>`;
+  document.body.classList.toggle('none', !items.size); $('stockTools').hidden = !items.size; $('catChips').hidden = cats.size < 2 && (gone0 || !low);
+  all('#stockTab button').forEach(b => { const o = b.dataset.v === 'out'; b.textContent = (o ? 'نفد' : 'المتوفر') + ` (${o ? outN : have})`; b.setAttribute('aria-pressed', o === gone0); });
+  $('catChips').innerHTML = [['', 'الكل'], ...(low && !gone0 ? [['!low', 'قارب النفاد']] : []), ...[...cats].sort(byText).map(c => [c, c])].map(([v, t]) => `<button class="chip" data-cat="${esc(v)}" aria-pressed="${stockCat === v}">${esc(t)}</button>`).join('');
+  const groups = new Map(); let other = 0;
   for (const [id, it] of items) {
     const r = left(id); if (q && !norm([it.cat, it.type, it.note].join(' ')).includes(q)) continue;
+    if (r > 0 === gone0) { other++; continue; }
     if (stockCat === '!low' ? !isLow(it, r) : stockCat && it.cat !== stockCat) continue;
     if (!groups.has(it.cat)) groups.set(it.cat, []); groups.get(it.cat).push([id, it, r]);
   }
   const f = document.activeElement?.id;
   $('list').innerHTML = !items.size ? (ready
     ? `<div class="card empty"><span class="emblem">${logo}</span><h2>ابدأ بأول صنف</h2><p>أضف ما لديك من أحبار وغيرها بأعدادها، ثم حدّد منها ما تنقله واطبع ورقة التسليم.</p><button class="btn main big" data-add>${icon('plus')}أضف صنفًا</button></div>` : `<p class="empty note">جارٍ فتح مخزونك…</p>`)
-    : !groups.size ? `<div class="empty"><h2>لا نتيجة</h2><p>لا يوجد صنف يطابق «${esc($('find').value)}».</p></div>`
-    : '<div class="stockcols">' + [...groups].sort((a, b) => byText(a[0], b[0])).map(([c, rows]) => `<section><div class="gh"><h2 style="font-size:inherit"><button class="gn" data-rename-cat="${esc(c)}" aria-label="عدّل اسم الصنف ${esc(c)}">${esc(c)}${icon('edit')}</button></h2><span>${pieces(rows.reduce((s, r) => s + Math.max(0, r[2]), 0))}</span></div><ul class="list items">` +
-      rows.sort((a, b) => (a[2] <= 0) - (b[2] <= 0) || byText(a[1].type, b[1].type)).map(([id, it, r]) => { const lw = isLow(it, r) && r > 0; return `<li class="${r > 0 ? '' : 'out'}"><label><input type="checkbox" id="s-${esc(id)}" data-id="${esc(id)}"${sel.has(id) ? ' checked' : ''}${r > 0 ? '' : ' disabled'}>${avatar(it.cat, 1)}<span class="mid"><span class="name">${bdi(it.type)}</span> ${lw ? '<span class="tag">قارب النفاد</span>' : ''}${noteLine(it.note)}</span><span class="num"><b>${r > 0 ? r : r < 0 ? '<bdi dir="ltr">' + r + '</bdi>' : 'نفد'}</b></span></label><button class="icon" data-item="${esc(id)}" aria-label="تفاصيل ${esc(it.type)}">${icon('dots')}</button></li>`; }).join('') + '</ul></section>').join('') + '</div>';
+    : !groups.size ? `<div class="empty">${q ? `<h2>لا نتيجة</h2><p>لا يوجد هنا ما يطابق «${esc($('find').value)}».</p>` : gone0 ? '<h2>لم ينفد شيء</h2><p>عندما تنقل آخر قطعة من أي نوع، ينتقل إلى هنا تلقائيًا.</p>' : '<h2>لا يوجد شيء متوفر</h2><p>كل القطع نفدت. أضف كمية جديدة عند وصولها.</p>'}${other && (q || !gone0) ? `<button class="btn soft" data-tab="${gone0 ? 'in' : 'out'}">${gone0 ? 'اعرضه في المتوفر' : 'اعرض ما نفد'} (${other})</button>` : ''}</div>`
+    : '<div class="stockcols">' + [...groups].sort((a, b) => byText(a[0], b[0])).map(([c, rows]) => `<section><div class="gh"><h2 style="font-size:inherit"><button class="gn" data-rename-cat="${esc(c)}" aria-label="عدّل اسم الصنف ${esc(c)}">${esc(c)}${icon('edit')}</button></h2><span>${gone0 ? kinds(rows.length) : pieces(rows.reduce((s, r) => s + r[2], 0))}</span></div><ul class="list items">` +
+      rows.sort((a, b) => byText(a[1].type, b[1].type)).map(gone0 ? outRow : inRow).join('') + '</ul></section>').join('') + '</div>';
   if (f?.startsWith('s-')) $(f)?.focus({ preventScroll: true });
   const opts = a => [...new Set(a)].filter(Boolean).sort(byText).map(v => `<option value="${esc(v)}">`).join(''), M = [...moves.values()];
-  $('people').innerHTML = opts(M.map(m => m.name)); $('places').innerHTML = opts(M.map(m => m.to)); $('cats').innerHTML = opts(cats.length ? cats : ['حبر']);
+  $('people').innerHTML = opts(M.map(m => m.name)); $('places').innerHTML = opts(M.map(m => m.to)); $('cats').innerHTML = opts(allCats.length ? allCats : ['حبر']);
 }
 function drawPick() { const on = view === 'stock' && sel.size > 0 && items.size > 0; $('pick').hidden = !on; document.body.classList.toggle('picking', on); if (on) $('pickN').textContent = 'حدّدت ' + kinds(sel.size); }
 $('list').onchange = e => { const id = e.target.dataset.id; if (!id) return; e.target.checked ? sel.add(id) : sel.delete(id); buzz(); drawPick(); remember(); };
-$('list').onclick = e => { const b = e.target.closest('[data-item],[data-rename-cat]'); if (b) b.dataset.item ? openItem(b.dataset.item) : openCat(b.dataset.renameCat); };
-$('hero').onclick = e => { if (e.target.closest('[data-low]')) { stockCat = '!low'; drawStock(); remember(); } };
+$('list').onclick = e => { const b = e.target.closest('[data-item],[data-rename-cat]'); if (!b) { const t = e.target.closest('[data-tab]'); if (t) setTab(t.dataset.tab); return; } if (!b.dataset.item) return openCat(b.dataset.renameCat); openItem(b.dataset.item); if ('more' in b.dataset) { $('iMore').hidden = false; $('iQty').select(); } };
+const setTab = v => { stockTab = v; sel.clear(); drawStock(); drawPick(); remember(); };
+$('stockTab').onclick = e => { if (e.target.dataset.v && e.target.dataset.v !== stockTab) setTab(e.target.dataset.v); };
+$('hero').onclick = e => { if (e.target.closest('[data-low]')) { stockCat = '!low'; stockTab = 'in'; drawStock(); remember(); } };
 $('catChips').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { stockCat = b.dataset.cat; drawStock(); remember(); } };
 $('find').oninput = () => { drawStock(); remember(); };
 $('pickNone').onclick = () => { sel.clear(); drawStock(); drawPick(); remember(); };
